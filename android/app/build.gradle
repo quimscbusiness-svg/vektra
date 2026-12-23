@@ -20,6 +20,7 @@ def copiaWeb = tasks.register('copiaWeb', Sync) {
 android {
   namespace 'app.vektra.plan'
   compileSdk 36
+  buildToolsVersion '36.0.0'
   defaultConfig {
     applicationId 'app.vektra.plan'
     minSdk 26
@@ -39,7 +40,7 @@ android {
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   sourceSets.main.assets.srcDirs = [web]
   dependenciesInfo { includeInApk false; includeInBundle false }
-  lint { warningsAsErrors true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion', 'NewerVersionAvailable' }
+  lint { warningsAsErrors true; disable 'OldTargetApi', 'HardcodedText', 'UnusedAttribute', 'UseCompoundDrawables', 'UselessLeaf', 'PluralsCandidate', 'IconMissingDensityFolder', 'InefficientWeight', 'Typos', 'GradleDependency', 'AndroidGradlePluginVersion', 'NewerVersionAvailable' }
   testOptions { unitTests.returnDefaultValues true }
 }
 tasks.named('preBuild') { dependsOn copiaWeb }

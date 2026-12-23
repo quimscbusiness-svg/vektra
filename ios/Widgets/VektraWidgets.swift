@@ -41,9 +41,11 @@ struct Fila: View { let t: String; var s = ""; let on: Bool; let color: Color; l
   var body: some View { Button(intent: Apunta(toque)) { HStack(spacing: 10) { Casilla(on: on, color: color); VStack(alignment: .leading, spacing: 1) { Text(t).font(.subheadline.weight(.medium)).foregroundStyle(Color.texto).lineLimit(1); if !s.isEmpty { Text(s).font(.caption).foregroundStyle(Color.suave).lineLimit(1) } }; Spacer(minLength: 0) }.contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel("\(t). \(on ? "Hecho. Toca para desmarcar" : "Sin hacer. Toca para marcar")") } }
 /// Las tres flechas de la app: se llenan de abajo arriba.
 struct Flechas: View { let p: Nucleo.Progreso
-  private struct F: Shape { let i: Int; func path(in r: CGRect) -> Path { let z = min(r.width/221, r.height/170), x = CGFloat(i*56); var p = Path(); p.addLines([(0, 170), (74.5, 21), (53.5, 21), (64, 0), (109, 0), (109, 54), (94, 54), (36, 170)].map { CGPoint(x: (x + $0.0)*z, y: $0.1*z) }); p.closeSubpath(); return p } }
-  var body: some View { GeometryReader { g in ZStack(alignment: .bottom) { ForEach(0..<3, id: \.self) { i in let n = [(p.comidas, p.comidasT, Color.init(0xFFC04A, 0xFFC04A)), (p.habitos, p.habitosT, Color.init(0x8FDB82, 0x8FDB82)), (p.cuerpo, p.cuerpoT, Color.init(0x84B5FF, 0x84B5FF))][i]
-    F(i: i).fill(Color.pPista); F(i: i).fill(n.2).mask(alignment: .bottom) { Rectangle().frame(height: g.size.height*(n.1 == 0 ? 0 : CGFloat(n.0)/CGFloat(n.1))) } } } }.aspectRatio(221/170, contentMode: .fit).accessibilityHidden(true) } }
+  private func color(_ i: Int) -> Color { i == 0 ? Color(0xFFC04A, 0xFFC04A) : i == 1 ? Color(0x8FDB82, 0x8FDB82) : Color(0x84B5FF, 0x84B5FF) }
+  private func parte(_ i: Int) -> CGFloat { let h = i == 0 ? p.comidas : i == 1 ? p.habitos : p.cuerpo, t = i == 0 ? p.comidasT : i == 1 ? p.habitosT : p.cuerpoT; return t == 0 ? 0 : CGFloat(h)/CGFloat(t) }
+  private struct F: Shape { let i: Int; func path(in r: CGRect) -> Path { let z = min(r.width/221, r.height/170), x = CGFloat(i*56); var p = Path(); let xs: [CGFloat] = [0, 74.5, 53.5, 64, 109, 109, 94, 36], ys: [CGFloat] = [170, 21, 21, 0, 0, 54, 54, 170]
+    for k in xs.indices { let q = CGPoint(x: (x + xs[k])*z, y: ys[k]*z); if k == 0 { p.move(to: q) } else { p.addLine(to: q) } }; p.closeSubpath(); return p } }
+  var body: some View { GeometryReader { g in ZStack(alignment: .bottom) { ForEach(0..<3, id: \.self) { i in F(i: i).fill(Color.pPista); F(i: i).fill(color(i)).mask(alignment: .bottom) { Rectangle().frame(height: g.size.height*parte(i)) } } } }.aspectRatio(221/170, contentMode: .fit).accessibilityHidden(true) } }
 
 /// Marco común: si no hay plan, permiso o días preparados, solo invita a abrir la app.
 struct Marco<V: View>: View { let m: Momento; let sitio: String; @ViewBuilder let v: (Resumen, Resumen.Dia) -> V

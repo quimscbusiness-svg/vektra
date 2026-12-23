@@ -23,7 +23,6 @@
   <string name="baja_s">Descansa: hoy no cuenta</string>
   <string name="de">%1$d de %2$d hechas</string>
   <string name="de_corto">%1$d de %2$d</string>
-  <string name="vaso">Vaso</string>
   <string name="mas_vaso">+ Vaso</string>
   <string name="menos_vaso">Quitar un vaso</string>
   <string name="mas_vaso_d">Sumar un vaso de agua. Llevas %1$s</string>
@@ -66,6 +65,4 @@
   <string name="q5">genial</string>
   <string name="dormido">He dormido %1$s</string>
   <string name="dormido_si">He dormido %1$s: elegido</string>
-  <string name="cargando">…</string>
-  <string name="toca_abrir">Abrir Vektra</string>
 </resources>
