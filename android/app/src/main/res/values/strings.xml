@@ -21,7 +21,6 @@
   <string name="compra_d">La lista, para tacharla en la tienda</string>
   <string name="baja">Día de baja</string>
   <string name="baja_s">Descansa: hoy no cuenta</string>
-  <string name="de">%1$d de %2$d hechas</string>
   <string name="de_corto">%1$d de %2$d</string>
   <string name="mas_vaso">+ Vaso</string>
   <string name="menos_vaso">Quitar un vaso</string>

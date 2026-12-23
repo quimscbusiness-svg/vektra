@@ -110,7 +110,9 @@ export function ajustar(adaptada, meta){
 }
 
 /* ---------- Texto de cantidades y pasos ---------- */
-const nf = (n, d=2) => Number(n).toLocaleString('es-ES', {maximumFractionDigits:d});
+// el formateador se crea una vez: hacerlo en cada cifra era un tercio de lo que se tarda en montar el plan
+const FORMATO = [0, 2].map(d => new Intl.NumberFormat('es-ES', {maximumFractionDigits:d}));
+const nf = (n, d=2) => FORMATO[d ? 1 : 0].format(Number(n));
 export function cantidad(id, q){
   const a = ALIMENTOS[id];
   if (a.u){

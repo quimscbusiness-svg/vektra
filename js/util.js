@@ -15,7 +15,8 @@ export const shortDate = s => { const d = parse(s); return `${d.getDate()}/${d.g
 export const monthStart = (y,m) => iso(new Date(y,m,1));
 export const monthEnd = (y,m) => iso(new Date(y,m+1,0));
 export const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
-export const fmt = (n, dec=1) => n==null || isNaN(n) ? '—' : Number(n).toLocaleString('es-ES',{maximumFractionDigits:dec, minimumFractionDigits:0, useGrouping:'always'});
+const FORMATO = {};
+export const fmt = (n, dec=1) => n==null || isNaN(n) ? '—' : (FORMATO[dec] ||= new Intl.NumberFormat('es-ES',{maximumFractionDigits:dec, minimumFractionDigits:0, useGrouping:'always'})).format(Number(n));
 export const pct = (a,b) => b ? Math.round(a/b*100) : null;
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const num = v => { if (v===''||v==null) return null; const n = parseFloat(String(v).replace(',','.')); return isNaN(n) ? null : n; };

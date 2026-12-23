@@ -10,9 +10,10 @@ export const app = {render() {}, renderKeepScroll() {}, setTab() {}, tab:'hoy'};
 export function toast(msg, accion){
   const t = $('toast'); t.innerHTML = `<span>${esc(msg)}</span>${accion ? `<button type="button">${esc(accion.t)}</button>` : ''}`; t.classList.toggle('con', !!accion);
   if (accion) t.querySelector('button').onclick = () => { t.classList.remove('show'); accion.f(); };
-  t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), accion ? 5000 : 2200);
+  t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(quitaToast, accion ? 5000 : 2200);
 }
-export const quitaToast = () => $('toast').classList.remove('show');
+// al cerrarse se vacía: si no, un lector de pantalla lo seguiría encontrando
+export const quitaToast = () => { const t = $('toast'); t.classList.remove('show'); clearTimeout(toast._t); toast._t = setTimeout(() => { t.innerHTML = ''; }, 400); };
 export function haptic(p){ if (state.settings.haptics && nativo) nativo.vibrar(Array.isArray(p) ? Math.max(...p) : p); else if (state.settings.haptics && navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
 
 let volver = null;

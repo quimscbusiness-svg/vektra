@@ -4,6 +4,7 @@
 - App instalable con siete widgets para la pantalla de inicio: Mi día, Agua, Comidas, Hábitos, Entreno, Sueño y Compra. Lo que se toca en ellos queda apuntado en la app, aunque esté cerrada.
 - Android: app propia, sin ningún permiso (ni siquiera internet) y sin bibliotecas de terceros. iPhone: mismo diseño, con el proyecto en `ios/`.
 - «Ocultar detalles en los widgets» en Ajustes. Los widgets nunca enseñan peso, calorías, notas, alergias ni contactos.
+- Montar el plan tarda casi la mitad.
 - Privacidad y condiciones 1.1, que explican los widgets. La app vuelve a pedir el permiso una vez.
 
 ## 1.0.0

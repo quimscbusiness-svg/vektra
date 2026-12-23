@@ -51,7 +51,7 @@ final class Pintor {
   /* ---------- Mi día ---------- */
   private RemoteViews dia(int id, int ancho, int alto){
     RemoteViews v = capa(R.layout.w_dia); Nucleo.Progreso p = Nucleo.progreso(dia); boolean baja = dia.optBoolean("baja");
-    v.setImageViewBitmap(R.id.flechas, flechas(p)); v.setTextViewText(R.id.numero, baja ? c.getString(R.string.baja) : p.pct() + " %"); v.setTextViewText(R.id.detalle, baja ? c.getString(R.string.baja_s) : c.getString(R.string.de, p.hechas(), p.total()));
+    v.setImageViewBitmap(R.id.flechas, flechas(p)); v.setTextViewText(R.id.numero, baja ? c.getString(R.string.baja) : p.pct() + " %"); v.setTextViewText(R.id.detalle, baja ? c.getString(R.string.baja_s) : c.getString(R.string.de_corto, p.hechas(), p.total()));
     v.setTextViewText(R.id.litros, litros(ml())); v.setOnClickPendingIntent(R.id.vaso, toca(vasos(1))); v.setContentDescription(R.id.vaso, c.getString(R.string.mas_vaso_d, litros(ml())));
     v.setOnClickPendingIntent(R.id.cabecera, abre("hoy")); ve(v, R.id.flechas, ancho >= 250); ve(v, R.id.cuerpo, alto >= 130); lista(v, id, "dia"); return v;
   }
@@ -73,7 +73,8 @@ final class Pintor {
     boolean fila = alto < 105; RemoteViews v = capa(fila ? R.layout.w_agua_fila : R.layout.w_agua); int ml = ml(), meta = meta();
     // al encogerlo se queda lo importante: cuánto llevas y el botón de sumar
     boolean justo = fila ? alto < 80 : alto < 165; ve(v, R.id.detalle, !justo); ve(v, R.id.barra, !(fila && justo)); v.setTextViewTextSize(R.id.numero, TypedValue.COMPLEX_UNIT_SP, !justo ? 30 : !fila ? 26 : ancho < 160 ? 18 : 22);
-    ve(v, R.id.menos, ancho >= (fila ? 220 : 140)); v.setTextViewText(R.id.mas, fila && ancho < 160 ? "+" : c.getString(R.string.mas_vaso));
+    ve(v, R.id.menos, fila ? ancho >= 220 : ancho - 84 >= 47*c.getResources().getConfiguration().fontScale); // que quepa «+ Vaso» al lado, también con letra grande
+    v.setTextViewText(R.id.mas, fila && ancho < 160 ? "+" : c.getString(R.string.mas_vaso));
     v.setTextViewText(R.id.numero, litros(ml)); v.setTextViewText(R.id.detalle, ml >= meta - 125 ? c.getString(R.string.agua_ok) : c.getString(R.string.agua_de, litros(meta))); v.setProgressBar(R.id.barra, meta, Math.min(meta, ml), false);
     v.setOnClickPendingIntent(R.id.mas, toca(vasos(1))); v.setOnClickPendingIntent(R.id.menos, toca(vasos(-1))); v.setContentDescription(R.id.mas, c.getString(R.string.mas_vaso_d, litros(ml))); v.setBoolean(R.id.menos, "setEnabled", ml > 0);
     v.setOnClickPendingIntent(android.R.id.background, abre("hoy")); return v;

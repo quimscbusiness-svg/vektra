@@ -5,7 +5,7 @@ import { ALIMENTOS, GRUPOS } from '../datos/alimentos.js';
 import { DESPENSA } from '../datos/recetas.js';
 import { nombreAlimento, etiqueta, ORDEN, HUECOS } from './menu.js';
 
-const nf = (n, d=1) => Number(n).toLocaleString('es-ES', {maximumFractionDigits:d});
+const FORMATO = new Intl.NumberFormat('es-ES', {maximumFractionDigits:1}), nf = n => FORMATO.format(Number(n));
 const T = {
   es:{docena:['1 docena','docenas'], media:'media docena', y:'y', necesitas:'usarás', dura:'si no te queda', titulo:'Compra de la semana', pesc:'Para la pescadería', basicos:'Básicos (si no te quedan)', presu:'Presupuesto aproximado', alergia:'Importante, mira las etiquetas. Alergias', del:'del', al:'al'},
   ca:{docena:['1 dotzena','dotzenes'], media:'mitja dotzena', y:'i', necesitas:'en faràs servir', dura:'si no te’n queda', titulo:'Compra de la setmana', pesc:'Per a la peixateria', basicos:'Bàsics (si no te’n queden)', presu:'Pressupost aproximat', alergia:'Important, mira les etiquetes. Al·lèrgies', del:'del', al:'al'}
