@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp" android:background="@drawable/fondo" android:clipToOutline="true" >
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:layout_marginEnd="10dp">
+<TextView android:id="@+id/cuando" style="@style/T.Suave" android:text="Comida · ahora" android:textColor="@color/mandarina" android:fontFamily="sans-serif-medium"/><TextView android:id="@+id/nombre" style="@style/T.Titulo" android:text="Pollo con arroz y verduras" android:layout_marginTop="4dp" android:textSize="17sp"/>
+</LinearLayout><TextView android:id="@+id/hecho" style="@style/T.Boton" android:text="@string/hecho" />
+</LinearLayout><FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:id="@+id/fichas" android:baselineAligned="false">
+
+</LinearLayout>
+</LinearLayout>

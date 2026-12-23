@@ -63,7 +63,7 @@ function compraToque(x){
 }
 /* Aplica la cola. Cada toque lleva un número que solo sube; se recuerda el último para no contarlo dos veces aunque la app se cierre a medias. */
 export function aplicarToques(cola){
-  if (G.demo || !plan || !acuerdoHecho() || !cola || !Array.isArray(cola.lista)) return 0;
+  if (G.demo || !plan || !acuerdoHecho() || !cola || !Array.isArray(cola.lista) || !cola.lista.length) return 0;
   const origen = String(cola.origen || '').slice(0, 40), hoy = todayISO(); let n = state.toques && state.toques.origen === origen ? state.toques.n : 0, hechos = 0;
   for (const x of [...cola.lista].sort((a, b) => a.n - b.n)){
     if (!x || !Number.isInteger(x.n) || x.n <= n) continue; n = x.n;

@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.1.0
+- App instalable con siete widgets para la pantalla de inicio: Mi día, Agua, Comidas, Hábitos, Entreno, Sueño y Compra. Lo que se toca en ellos queda apuntado en la app, aunque esté cerrada.
+- Android: app propia, sin ningún permiso (ni siquiera internet) y sin bibliotecas de terceros. iPhone: mismo diseño, con el proyecto en `ios/`.
+- «Ocultar detalles en los widgets» en Ajustes. Los widgets nunca enseñan peso, calorías, notas, alergias ni contactos.
+- Privacidad y condiciones 1.1, que explican los widgets. La app vuelve a pedir el permiso una vez.
+
 ## 1.0.0
 - Condiciones, privacidad, aviso legal y seguridad en `legal.html`, también dentro de la app. Permiso expreso para los datos de salud, con fecha y versión. Se puede retirar en Ajustes.
 - Solo para mayores de 18 años. De la salud solo se guarda si hace falta un plan suave, nunca el motivo.

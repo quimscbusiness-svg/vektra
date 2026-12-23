@@ -1,7 +1,7 @@
 /* Nombre y versión de la app. Para cambiar el nombre: aquí, index.html, legal.html y manifest.webmanifest. */
-export const APP = {nombre:'Vektra', version:'1.0.0'};
+export const APP = {nombre:'Vektra', version:'1.1.0'};
 /* Versión de las condiciones y la privacidad (legal.html). Si cambian de verdad, súbela: la app vuelve a pedir el acuerdo. */
-export const LEGAL = {version:'1.0', fecha:'2026-12-23'};
+export const LEGAL = {version:'1.1', fecha:'2026-12-23'};
 /* Dirección pública de la app y de su descarga. Vacías hasta que exista el sitio: con ellas aparecen «Compartir» en la app instalada y el enlace a los widgets en la web. */
 export const WEB = '';
 export const DESCARGA = '';

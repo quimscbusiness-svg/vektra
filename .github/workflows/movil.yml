@@ -1,0 +1,37 @@
+name: App de móvil
+on:
+  push:
+    paths: ['android/**', 'ios/**', 'js/**', 'css/**', 'index.html', 'legal.html', '.github/workflows/movil.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: Compilar y comprobar la lógica
+        working-directory: android
+        run: ./gradlew --no-daemon test lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Probar en un móvil virtual
+        run: bash tools/movil-virtual.sh 35
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: android, path: "movil-pruebas/**\nandroid/app/build/outputs/apk/debug/*.apk", if-no-files-found: ignore}
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: brew install xcodegen
+      - name: Compilar y probar en el simulador
+        working-directory: ios
+        run: |
+          xcodegen generate
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for l in reversed(list(json.load(sys.stdin)['devices'].values())) for d in l if 'iPhone' in d['name']))")
+          xcodebuild test -project Vektra.xcodeproj -scheme Vektra -destination "id=$D" CODE_SIGNING_ALLOWED=NO -quiet

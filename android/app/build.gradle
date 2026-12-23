@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+/* La app web es la de siempre: se copia de la carpeta de arriba al compilar. La versión y la de los textos legales salen de js/config.js. */
+def raiz = rootProject.file('..')
+def config = new File(raiz, 'js/config.js').getText('UTF-8')
+def lee = { patron -> def m = config =~ patron; if (!m.find()) throw new GradleException("No encuentro $patron en js/config.js"); m.group(1) }
+def version = lee(/APP = \{nombre:'[^']+', version:'(\d+\.\d+\.\d+)'\}/), legal = lee(/LEGAL = \{version:'([\d.]+)'/)
+def n = version.tokenize('.')*.toInteger()
+
+/* La clave con la que se firma nunca está en el proyecto: se lee de un archivo privado (VEKTRA_FIRMA) o de ../../vektra-firma.properties */
+def firma = new Properties(), ficheroFirma = new File(System.getenv('VEKTRA_FIRMA') ?: "${raiz.absoluteFile.parent}/vektra-firma.properties")
+if (ficheroFirma.exists()) ficheroFirma.withInputStream { firma.load(it) }
+
+def web = layout.buildDirectory.dir('web')
+def copiaWeb = tasks.register('copiaWeb', Sync) {
+  from(raiz) { include 'index.html', 'legal.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'favicon-32.png', 'css/**', 'js/**', 'fonts/**' }
+  into web.map { it.dir('web') }
+}
+
+android {
+  namespace 'app.vektra.plan'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'app.vektra.plan'
+    minSdk 26
+    targetSdk 36
+    versionCode n[0]*10000 + n[1]*100 + n[2]
+    versionName version
+    buildConfigField 'String', 'LEGAL', "\"$legal\""
+    testInstrumentationRunner 'app.vektra.plan.Pruebas'
+    resourceConfigurations += ['es']
+  }
+  signingConfigs { if (firma.archivo) publicar { storeFile file(firma.archivo); storePassword firma.clave; keyAlias firma.alias; keyPassword firma.clave } }
+  buildTypes {
+    release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'reglas.pro'; signingConfig firma.archivo ? signingConfigs.publicar : null }
+    debug { applicationIdSuffix '.pruebas' }
+  }
+  buildFeatures { buildConfig true }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets.main.assets.srcDirs = [web]
+  dependenciesInfo { includeInApk false; includeInBundle false }
+  lint { warningsAsErrors true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion', 'NewerVersionAvailable' }
+  testOptions { unitTests.returnDefaultValues true }
+}
+tasks.named('preBuild') { dependsOn copiaWeb }
+
+/* La app no lleva ninguna biblioteca de terceros. Estas son solo para las pruebas en el ordenador. */
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20261213'
+}

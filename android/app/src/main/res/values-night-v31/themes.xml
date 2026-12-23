@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Vektra" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/pagina_oscura</item>
+    <item name="android:colorAccent">@color/acento</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowSplashScreenBackground">@color/petroleo</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/icono_frente</item>
+  </style>
+</resources>

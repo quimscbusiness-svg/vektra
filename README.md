@@ -5,6 +5,7 @@ Tu dieta, tu entreno y tus hábitos, a tu medida. Cada persona contesta unas pre
 - **Menú** con cantidades, según su objetivo, su tipo de dieta, sus alergias y lo que no le gusta. Cada plato se puede cambiar.
 - **Entreno guiado** con los días, el tiempo y el material que tenga. Evita los ejercicios que cargan una zona con molestias.
 - **Lista de la compra** hecha, con un botón «Enviar a…» para mandarla por WhatsApp a quien quiera.
+- **Widgets** en la app instalada: agua, comidas, hábitos, entreno, sueño y compra desde la pantalla de inicio, sin abrir la app.
 - **Tápers**, recordatorios de la noche, agua, sueño, hábitos, peso y progreso.
 
 Es una guía general para personas adultas sanas, de 18 años o más. No la ha revisado un profesional sanitario y no sustituye a un médico, dietista-nutricionista o entrenador. Si alguien indica una situación de salud delicada, la app no muestra calorías, menú ni peso: solo hábitos, descanso y movimiento suave.
@@ -19,7 +20,16 @@ npm run serve      # http://localhost:4174  ·  http://localhost:4174/?ejemplo p
 npm test           # motor (Node) y app (Playwright)
 ```
 
-## Publicarla
+## La app instalable
+Es la misma web metida en una app propia, con sus widgets. Nada sale del móvil.
+```
+npm run casos                          # casos que comparan los widgets con la app
+cd android && ./gradlew test lint assembleDebug
+```
+- `android/` · Java, sin bibliotecas. Hace falta el SDK de Android 36. Guía para publicarla: [`docs/publicar.md`](docs/publicar.md).
+- `ios/` · Swift. Solo se puede compilar en un Mac: `cd ios && xcodegen generate`.
+
+## Publicarla en la web
 Es una web estática: sirve cualquier alojamiento. En GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 
 Antes de abrirla al público: completa `titular.json`, pasa `npm run titular` y comprueba con `npm run listo`.

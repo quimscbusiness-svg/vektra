@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024"><group android:translateX="236.39999999999998" android:translateY="262.4" android:scaleX="0.52" android:scaleY="0.52"><path android:fillColor="@color/marca_v" android:pathData="M130 250H330L520 630L420 830Z"/><path android:fillColor="@color/marca_v" android:pathData="M420 830L700 270H560L630 130H930V490H830L660 830Z"/></group></vector>

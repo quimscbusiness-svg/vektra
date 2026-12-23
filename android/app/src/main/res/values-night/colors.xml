@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="fondo">#0D2226</color>
+  <color name="fondo2">#143035</color>
+  <color name="linea">#355459</color>
+  <color name="texto">#EAF3F2</color>
+  <color name="suave">#8FA9AA</color>
+  <color name="acento">#6AD3D8</color>
+  <color name="sobre_acento">#04191B</color>
+  <color name="mandarina">#FF8A4D</color>
+  <color name="verde">#86D27A</color>
+  <color name="azul">#74ABFF</color>
+  <color name="ambar">#FFC04A</color>
+  <color name="ambar_f">#FFC04A</color>
+  <color name="pista">#1E3C41</color>
+</resources>

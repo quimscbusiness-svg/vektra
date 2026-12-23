@@ -100,7 +100,7 @@ function atras(){
   if (hoy.sel !== todayISO()){ hoy.verDia(todayISO()); app.render(); return true; }
   return false;
 }
-if (nativo) window.__vektra = {toques, abrir, atras, guardado:ok => toast(ok ? 'Archivo guardado' : 'No se ha guardado ningún archivo')};
+if (nativo) window.__vektra = {toques, abrir, atras, fallo:() => G.alFallar(), guardado:ok => toast(ok ? 'Archivo guardado' : 'No se ha guardado ningún archivo')};
 
 /* ---------- Actualizaciones ---------- */
 function actualizaciones(){

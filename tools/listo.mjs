@@ -15,6 +15,9 @@ mira(t.actividad_economica === false, 'Declarado sin actividad económica', t.ac
 const v = config.match(/version:'([\d.]+)'/)[1], lv = config.match(/LEGAL = \{version:'([\d.]+)', fecha:'([\d-]+)'/);
 mira(sw.includes(`VERSION = '${v}'`) && pkg.version === v, `Misma versión en todas partes: ${v}`, 'La versión no coincide en config.js, sw.js y package.json');
 mira(legal.includes(`data-legal-version="${lv[1]}"`) && legal.includes(`Versión ${lv[1]} ·`), `Textos legales en versión ${lv[1]}`, 'La versión de los textos legales no coincide con config.js');
+const xy = lee('ios/project.yml'), nv = v.split('.').reduce((n, x) => n*100 + +x, 0);
+mira(xy.includes(`MARKETING_VERSION: "${v}"`) && xy.includes(`CURRENT_PROJECT_VERSION: "${nv}"`) && lee('ios/Comun/Almacen.swift').includes(`legal = "${lv[1]}"`), 'La app de iPhone lleva la misma versión', `Pon ${v}, ${nv} y ${lv[1]} en ios/project.yml y ios/Comun/Almacen.swift`);
+mira(!/<uses-permission/.test(lee('android/app/src/main/AndroidManifest.xml')), 'La app de Android no pide ningún permiso', 'La app de Android pide permisos: explícalos en legal.html o quítalos');
 const lista = dir => readdirSync(new URL('../' + dir, import.meta.url)).flatMap(f => { const p = dir + f; return statSync(new URL('../' + p, import.meta.url)).isDirectory() ? lista(p + '/') : [p]; });
 const pre = new Set([...sw.matchAll(/'\.\/([^']+)'/g)].map(m => m[1])), sinPre = ['js/','css/','fonts/'].flatMap(lista).filter(f => !pre.has(f));
 mira(!sinPre.length && [...pre].every(f => existsSync(new URL('../' + f, import.meta.url))), 'Todo funciona sin conexión', `Revisa PRECACHE en sw.js: ${sinPre.join(', ')}`);

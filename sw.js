@@ -1,5 +1,5 @@
 // Vektra · service worker. Al publicar código nuevo, sube VERSION.
-const VERSION = '1.0.0', PREFIJO = 'vektra-', CACHE = PREFIJO + VERSION;
+const VERSION = '1.1.0', PREFIJO = 'vektra-', CACHE = PREFIJO + VERSION;
 const PRECACHE = ['./', './index.html', './legal.html', './css/app.css', './manifest.webmanifest',
   './js/app.js', './js/splash.js', './js/legal.js', './js/cifrado.js', './js/almacen.js', './js/widgets.js', './js/config.js', './js/util.js', './js/ui.js', './js/estado.js', './js/modos.js', './js/onboarding.js', './js/demo.js',
   './js/pantallas/hoy.js', './js/pantallas/dieta.js', './js/pantallas/entreno.js', './js/pantallas/calendario.js', './js/pantallas/progreso.js', './js/pantallas/ajustes.js', './js/pantallas/enviar.js',

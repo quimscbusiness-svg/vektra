@@ -2,3 +2,14 @@ node_modules/
 test-results/
 playwright-report/
 .DS_Store
+ios/*.xcodeproj/
+ios/App/Info.plist
+ios/Widgets/Info.plist
+ios/**/*.entitlements
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+*firma.properties
