@@ -1,13 +1,13 @@
 /* «Enviar a…»: a quién se manda la lista de la compra, con qué saludo y por dónde. */
 import { $, app, toast, openModal, closeModal, copyText, compartir, inFrame } from '../ui.js';
 import { ICON, esc } from '../util.js';
-import { state, save, favorito, mensaje, saludoPara, idioma } from '../estado.js';
+import { state, save, favorito, mensaje, saludoPara, idioma, textoAlergias } from '../estado.js';
 import { enlaceWhatsApp, telefono, saludoBase } from '../motor/compra.js';
 
 /* Botón principal: abre WhatsApp directamente si ya hay una persona elegida; si no, pregunta a quién. */
 export function botonEnviar(mon){
   const f = favorito();
-  return f ? `<div class="row enviar"><a class="btn wa grow" data-wa href="${esc(enlaceWhatsApp(mensaje(mon), f.tel))}" target="_blank" rel="noopener">${ICON.wa}<span>Enviar a ${esc(f.name)}</span></a><button class="icon" data-action="enviar" data-mon="${mon}" aria-label="Cambiar a quién se envía">${ICON.down}</button></div>`
+  return f ? `<div class="row enviar"><a class="btn wa grow" data-wa href="${esc(enlaceWhatsApp(mensaje(mon), f.tel))}" target="_blank" rel="noopener noreferrer">${ICON.wa}<span>Enviar a ${esc(f.name)}</span></a><button class="icon" data-action="enviar" data-mon="${mon}" aria-label="Cambiar a quién se envía">${ICON.down}</button></div>`
     : `<button class="wa list-btn center enviar" data-action="enviar" data-mon="${mon}">${ICON.wa} Enviar a…</button>`;
 }
 let H = null; // hoja abierta: {mon, quien, saludo, nuevo}
@@ -26,14 +26,17 @@ function pinta(){
     </div>
     ${H.nuevo ? `<div class="nuevo"><div class="grid2"><label class="field"><span>Nombre</span><input id="env-nombre" autocomplete="off" maxlength="40" placeholder="Por ejemplo, Marta"></label><label class="field"><span>Teléfono (opcional)</span><input id="env-tel" type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="600 000 000"></label></div><button class="list-btn center" data-action="env-guardar">Guardar persona</button></div>` : `<button class="ghost small" data-action="env-nuevo">${ICON.plus} Añadir persona</button>`}
     <label class="field"><span>Saludo</span><textarea id="env-saludo" rows="2">${esc(H.saludo)}</textarea></label>
+    ${state.perfil.alergias.length ? `<label class="check"><input type="checkbox" id="env-alergias" ${state.envio.alergias ? 'checked' : ''}><span><b>Avisar de mis alergias</b><span class="sub">Añade al mensaje: ${esc(textoAlergias('es'))}. Quien lo reciba lo verá.</span></span></label>` : ''}
     <details><summary class="small muted">Ver el mensaje completo</summary><pre class="list" id="env-msg">${esc(msg || 'No hay nada pendiente de comprar.')}</pre></details>
-    ${vacio ? '<div class="banner ok">Lo tienes todo marcado: no queda nada por comprar.</div>' : `<a class="btn wa list-btn" id="env-wa" data-action="env-enviado" href="${esc(enlaceWhatsApp(msg, c ? c.tel : ''))}" target="_blank" rel="noopener">${ICON.wa}<span>${c ? `Enviar a ${esc(c.name)}` : 'Abrir WhatsApp'}</span></a>
+    ${vacio ? '<div class="banner ok">Lo tienes todo marcado: no queda nada por comprar.</div>' : `<a class="btn wa list-btn" id="env-wa" data-action="env-enviado" href="${esc(enlaceWhatsApp(msg, c ? c.tel : ''))}" target="_blank" rel="noopener noreferrer">${ICON.wa}<span>${c ? `Enviar a ${esc(c.name)}` : 'Abrir WhatsApp'}</span></a>
     <div class="row">${navigator.share && !inFrame ? `<button class="grow" data-action="env-share">${ICON.share} Otras apps</button>` : ''}<button class="grow" data-action="env-copiar">${ICON.copy} Copiar</button></div>`}
+    <p class="small muted">El mensaje sale por WhatsApp o por la app que elijas, con sus propias condiciones. Añade solo a personas que sepan que tienes su número aquí.</p>
     <button class="ghost list-btn center" data-action="close">Cerrar</button>`);
 }
 /* El saludo escrito a mano se guarda con {nombre} para que sirva con cualquier persona. */
 function guardarSaludo(){ const c = quien(), l = idioma(); let t = H.saludo.trim(); if (c) t = t.split(c.name).join('{nombre}'); if (t && t !== saludoBase(l, c ? '{nombre}' : '')) state.envio.saludo[l] = t; else if (c) delete state.envio.saludo[l]; }
 const actual = () => mensaje(H.mon, quien(), H.saludo);
+export function avisarAlergias(si){ if (!H) return; state.envio.alergias = si; save(); enlaza(escrita() || quien()); }
 export function escribirSaludo(v){ if (!H) return; H.saludo = v; H.tocado = true; enlaza(escrita() || quien()); }
 function guardarPersona({name, tel}){ const id = 'c' + Date.now(); state.contacts.push({id, name, tel:telefono(tel) ? tel : ''}); state.envio.fav = id; H.quien = id; H.nuevo = false; }
 export const acciones = {

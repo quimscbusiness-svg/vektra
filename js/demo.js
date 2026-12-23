@@ -4,7 +4,7 @@ import { azar } from './motor/menu.js';
 import { state, plan, ponerEstado, estadoInicial, crearPerfil, crearSemana, blankDay, requisitos, plannedFor, sesion, recalcular, save } from './estado.js';
 import { kindOf } from './estado.js';
 
-export const PERFIL_DEMO = {nombre:'Alex', sexo:'x', edad:34, altura:172, peso:75, objetivo:'perder', salud:[], saludOk:true, lesiones:[], trabajo:'sentado', despertar:'07:00', dormir:'23:00', estilo:'hibrido', dias:[1,3,5], minutos:45, horaEntreno:'tarde',
+export const PERFIL_DEMO = {nombre:'Alex', sexo:'x', edad:34, altura:172, peso:75, objetivo:'perder', cuidado:false, lesiones:[], trabajo:'sentado', despertar:'07:00', dormir:'23:00', estilo:'hibrido', dias:[1,3,5], minutos:45, horaEntreno:'tarde',
   material:['mancuernas','bandas'], nivel:2, cardio:'correr', dieta:'omnivora', alergias:[], noGusta:['berenjena'], polvo:false, nComidas:4, taper:true, prepDia:0, maxMin:30, presupuesto:'normal', idiomaLista:'es', diaCompra:6};
 export function crearDemo(){
   ponerEstado(estadoInicial()); const w = weekday(todayISO()); // el ejemplo siempre enseña un día con entreno

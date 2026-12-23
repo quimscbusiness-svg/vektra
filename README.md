@@ -7,10 +7,10 @@ Tu dieta, tu entreno y tus hábitos, a tu medida. Cada persona contesta unas pre
 - **Lista de la compra** hecha, con un botón «Enviar a…» para mandarla por WhatsApp a quien quiera.
 - **Tápers**, recordatorios de la noche, agua, sueño, hábitos, peso y progreso.
 
-Es una guía general para personas adultas sanas. No sustituye a un médico, dietista-nutricionista o entrenador. Si alguien marca embarazo, diabetes, una enfermedad del corazón, riñón o hígado, o un trastorno alimentario, la app no muestra calorías ni menú: solo hábitos, descanso y movimiento suave.
+Es una guía general para personas adultas sanas, de 18 años o más. No la ha revisado un profesional sanitario y no sustituye a un médico, dietista-nutricionista o entrenador. Si alguien indica una situación de salud delicada, la app no muestra calorías, menú ni peso: solo hábitos, descanso y movimiento suave.
 
-## Privacidad
-No hay servidor, cuentas ni estadísticas. Los datos se guardan solo en el móvil de cada persona. Desde Ajustes se puede hacer una copia, recuperarla o borrarlo todo.
+## Privacidad y seguridad
+No hay servidor, cuentas, anuncios ni estadísticas. Los datos se guardan solo en el móvil de cada persona, con su permiso expreso. Desde Ajustes se puede hacer una copia (con contraseña si se quiere), recuperarla, retirar el permiso o borrarlo todo. Textos completos en [`legal.html`](legal.html). Fallos de seguridad: [`SECURITY.md`](SECURITY.md).
 
 ## Probarla en el ordenador
 ```
@@ -22,5 +22,7 @@ npm test           # motor (Node) y app (Playwright)
 ## Publicarla
 Es una web estática: sirve cualquier alojamiento. En GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 
-## Licencias
-Letra: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License 1.1 (`fonts/OFL.txt`).
+Antes de abrirla al público: completa `titular.json`, pasa `npm run titular` y comprueba con `npm run listo`.
+
+## Licencia
+Todos los derechos reservados ([`LICENSE`](LICENSE)). Letra: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License 1.1 (`fonts/OFL.txt`).

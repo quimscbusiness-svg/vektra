@@ -61,12 +61,12 @@ export function confeti(){
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = $('confetti'), g = c.getContext('2d'), dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
   c.width = W*dpr; c.height = H*dpr; g.setTransform(dpr,0,0,dpr,0,0); c.classList.add('on');
-  const cols = ['#FFB23F','#2DD4A8','#4C82FF','#9C8CFF','#FF5C66'], DUR = 1400, t0 = performance.now();
+  const cols = ['#FF6A1F','#FFC04A','#6AD3D8','#86D27A','#74ABFF'], DUR = 1400, t0 = performance.now();
   const ps = Array.from({length:150}, () => ({x:W/2+(Math.random()-.5)*60, y:H*.34, vx:(Math.random()-.5)*13, vy:-Math.random()*13-4, r:Math.random()*7+4, c:cols[Math.random()*cols.length|0], a:Math.random()*6, va:(Math.random()-.5)*.45}));
   const frame = t => { const el = t - t0; g.clearRect(0,0,W,H);
     for (const p of ps){ p.vy += .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; g.save(); g.translate(p.x,p.y); g.rotate(p.a); g.globalAlpha = Math.max(0, 1 - el/DUR); g.fillStyle = p.c; g.fillRect(-p.r/2,-p.r/4,p.r,p.r/2); g.restore(); }
     if (el < DUR) requestAnimationFrame(frame); else { g.clearRect(0,0,W,H); c.classList.remove('on'); } };
   requestAnimationFrame(frame);
 }
-export const emptyState = (text, boton = '') => `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg><p>${esc(text)}</p>${boton}</div>`;
+export const emptyState = (text, boton = '') => `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 19.500h16"/><path d="M6.500 16v-3M11 16V9.500M15.500 16v-5M20 16V6" opacity=".55"/></svg><p>${esc(text)}</p>${boton}</div>`;
 export const seg = (accion, ops, actual, extra = '') => `<div class="seg" ${extra}>${ops.map(([k, l]) => `<button type="button" data-action="${accion}" data-v="${esc(k)}" class="${String(actual) === String(k) ? 'on' : ''}" aria-pressed="${String(actual) === String(k)}">${esc(l)}</button>`).join('')}</div>`;

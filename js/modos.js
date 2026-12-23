@@ -6,6 +6,9 @@ import { $, app, toast, quitaToast, haptic, beep, prepararSonido, pantallaEncend
 import { esc, pad, reloj, num, fmt, ICON, reduceMotion, todayISO } from './util.js';
 import { state, saveSoon, save, ensureDay, sesion, ultimaVez } from './estado.js';
 import { textoReps, consejoCarga } from './motor/entreno.js';
+import { ALIMENTOS } from './datos/alimentos.js';
+
+const PARA = '<p class="para">' + ICON.stop + '<span>Para si notas dolor en el pecho, mareo o falta de aire. Si no se pasa enseguida, llama al 112.</span></p>';
 
 let modo = null; // {tipo:'cocina'|'entreno', …}
 const caja = () => $('modo');
@@ -14,16 +17,25 @@ function cerrar(){ if (!modo) return; clearInterval(modo.tick); Object.values(mo
 export const modoAbierto = () => !!modo;
 
 /* ================= Cocina ================= */
-export function openCook(title, pasosDe, prefix, {raciones = 0} = {}){
+/* Seguridad en la cocina según lo que lleve el plato (criterios generales de las agencias de seguridad alimentaria). */
+export function avisoCocina(ids){
+  const t = ids.flatMap(id => ALIMENTOS[id] ? [...ALIMENTOS[id].tags, ALIMENTOS[id].grupo, id] : []), out = [];
+  if (t.includes('ave') || t.includes('cerdo') || t.includes('picada')) out.push('La carne, hecha por dentro y sin zonas rosas.');
+  if (t.includes('huevo')) out.push('El huevo, bien cuajado.');
+  if (t.includes('pesc')) out.push('El pescado, hecho hasta el centro. Si lo quieres poco hecho, congélalo antes al menos 5 días.');
+  return out.length ? out.join(' ') + ' Lava manos, tabla y cuchillo después de tocar crudo.' : '';
+}
+export function openCook(title, pasosDe, prefix, {raciones = 0, aviso = ''} = {}){
   const steps = pasosDe(raciones || 1); if (!steps.length){ toast('Este plato no tiene pasos'); return; }
-  modo = {tipo:'cocina', title, pasosDe, steps, prefix, raciones, idx:0, timers:{}, tick:setInterval(tickCocina, 250)};
+  modo = {tipo:'cocina', title, pasosDe, steps, prefix, raciones, aviso, idx:0, timers:{}, tick:setInterval(tickCocina, 250)};
   pintaCocina();
 }
 function pintaCocina(){
-  const {title, steps, prefix, raciones} = modo;
+  const {title, steps, prefix, raciones, aviso} = modo;
   abrir(`<div class="cook-top"><div><div class="eyebrow">Modo cocina</div><b>${esc(title)}</b></div><button class="icon" data-m="close" aria-label="Cerrar modo cocina">${ICON.x}</button></div>
     ${raciones ? `<div class="raciones"><span class="small muted">Raciones</span><button data-m="rac" data-d="-1" aria-label="Una ración menos" ${raciones <= 1 ? 'disabled' : ''}>−</button><b>${raciones}</b><button data-m="rac" data-d="1" aria-label="Una ración más" ${raciones >= 8 ? 'disabled' : ''}>+</button></div>` : ''}
-    <div class="cook-steps" id="cook-steps">${steps.map((t, i) => { const k = `${prefix}:${i}`, m = [...t.matchAll(/(\d+)\s*min\b/g)].map(x => +x[1]).filter(x => x > 0 && x <= 180);
+    ${aviso ? `<p class="para">${ICON.info}<span>${esc(aviso)}</span></p>` : ''}
+    <div class="cook-steps" id="cook-steps" tabindex="0" role="group" aria-label="Pasos">${steps.map((t, i) => { const k = `${prefix}:${i}`, m = [...t.matchAll(/(\d+)\s*min\b/g)].map(x => +x[1]).filter(x => x > 0 && x <= 180);
       return `<article class="cook-step ${state.cookDone[k] ? 'done' : ''}" data-i="${i}"><div class="n">${pad(i+1)}</div><p>${esc(t)}</p>${m.length ? `<div class="timer">${m.map((x, j) => `<button data-m="timer" data-i="${i}" data-j="${j}" data-min="${x}">▶ ${pad(x)}:00</button>`).join('')}</div>` : ''}</article>`; }).join('')}</div>
     <div class="cook-dots" id="cook-dots">${steps.map((_, i) => `<i class="${i === modo.idx ? 'on' : ''} ${state.cookDone[`${prefix}:${i}`] ? 'ok' : ''}"></i>`).join('')}</div>
     <div class="cook-nav"><button data-m="prev">Anterior</button><button class="primary" data-m="done">Hecho ✓</button><button data-m="next">Siguiente</button></div>`, 'Modo cocina');
@@ -60,6 +72,7 @@ function pintaEntreno(){
     <div class="tr-prog" aria-hidden="true">${s.ex.map((y, k) => `<i class="${k === i ? 'on' : ''} ${(day.training.log[y.id] || []).filter(z => z && z.reps).length >= y.series ? 'ok' : ''}"></i>`).join('')}</div>
     <div class="tr-body">
       ${i === 0 && !hechas ? `<button class="tr-cal" data-m="calentar">${ICON.play}<span><b>Calentar primero</b><small>4 minutos guiados</small></span></button>` : ''}
+      ${i === 0 && !hechas ? PARA : ''}
       <h2 class="tr-n">${esc(x.n)}</h2>
       <p class="tr-meta"><b>${x.series} × ${esc(textoReps(x))}</b> · descanso ${reloj(x.desc)}</p>
       <p class="tr-clave">${esc(x.clave)}</p>
@@ -88,7 +101,7 @@ function pintaBloques(){
   abrir(`${cabecera(calentando ? 'Calentamiento' : s.name, calentando ? 'Prepara el cuerpo' : s.title)}
     <div class="blk" data-tipo="${x.tipo || 'suave'}"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="${R}" class="p"/><circle cx="150" cy="150" r="${R}" class="f" id="blk-r" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="0" transform="rotate(-90 150 150)"/></svg>
       <div class="blk-c"><span class="eyebrow">${b+1} de ${bl.length}</span><b id="blk-t">${reloj(modo.left)}</b><span class="small muted" id="blk-tot"></span></div></div>
-    <div class="blk-txt" aria-live="polite"><h2>${esc(x.t)}</h2><p>${esc(x.s || '')}</p><p class="small muted">${bl[b+1] ? `Después: ${esc(bl[b+1].t)}` : 'Último bloque'}</p></div>
+    <div class="blk-txt" aria-live="polite"><h2>${esc(x.t)}</h2><p>${esc(x.s || '')}</p><p class="small muted">${bl[b+1] ? `Después: ${esc(bl[b+1].t)}` : 'Último bloque'}</p></div>${b === 0 ? PARA : ''}
     <div class="cook-nav"><button data-m="blk-prev" ${b === 0 ? 'disabled' : ''}>Anterior</button><button class="primary" data-m="blk-play" id="blk-play">${modo.run ? 'Pausa' : 'Empezar'}</button><button data-m="blk-next">${bl[b+1] ? 'Saltar' : 'Terminar'}</button></div>
     ${calentando ? '' : '<button class="ghost center" data-m="acabar">Ya lo he hecho</button>'}`, calentando ? 'Calentamiento guiado' : 'Modo entreno');
   modo.total = total; pintaReloj();

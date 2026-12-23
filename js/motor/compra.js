@@ -3,12 +3,12 @@
    ===================================================================== */
 import { ALIMENTOS, GRUPOS } from '../datos/alimentos.js';
 import { DESPENSA } from '../datos/recetas.js';
-import { nombreAlimento, ORDEN, HUECOS } from './menu.js';
+import { nombreAlimento, etiqueta, ORDEN, HUECOS } from './menu.js';
 
 const nf = (n, d=1) => Number(n).toLocaleString('es-ES', {maximumFractionDigits:d});
 const T = {
-  es:{docena:['1 docena','docenas'], media:'media docena', y:'y', necesitas:'usarás', dura:'si no te queda', titulo:'Compra de la semana', pesc:'Para la pescadería', basicos:'Básicos (si no te quedan)', presu:'Presupuesto aproximado', del:'del', al:'al'},
-  ca:{docena:['1 dotzena','dotzenes'], media:'mitja dotzena', y:'i', necesitas:'en faràs servir', dura:'si no te’n queda', titulo:'Compra de la setmana', pesc:'Per a la peixateria', basicos:'Bàsics (si no te’n queden)', presu:'Pressupost aproximat', del:'del', al:'al'}
+  es:{docena:['1 docena','docenas'], media:'media docena', y:'y', necesitas:'usarás', dura:'si no te queda', titulo:'Compra de la semana', pesc:'Para la pescadería', basicos:'Básicos (si no te quedan)', presu:'Presupuesto aproximado', alergia:'Importante, mira las etiquetas. Alergias', del:'del', al:'al'},
+  ca:{docena:['1 dotzena','dotzenes'], media:'mitja dotzena', y:'i', necesitas:'en faràs servir', dura:'si no te’n queda', titulo:'Compra de la setmana', pesc:'Per a la peixateria', basicos:'Bàsics (si no te’n queden)', presu:'Pressupost aproximat', alergia:'Important, mira les etiquetes. Al·lèrgies', del:'del', al:'al'}
 };
 const plural = (w, n) => { if (n === 1) return w; const m = w.match(/^(\S+)(.*)$/), p = m[1]; const x = {envàs:'envasos', pot:'pots', bote:'botes', paquet:'paquets', litre:'litres'}[p] || (/[aeiouáéó]$/.test(p) ? p + 's' : p + 'es'); return x + m[2]; };
 const plurCa = (w, n) => { if (n === 1) return w; const m = w.match(/^(\S+)(.*)$/), p = m[1]; const x = {envàs:'envasos', bossa:'bosses', ampolla:'ampolles', llauna:'llaunes', bola:'boles'}[p] || p + 's'; return x + m[2]; };
@@ -34,7 +34,7 @@ export function listaCompra(dias, perfil, lang = 'es'){
   for (const g of Object.keys(GRUPOS)){
     const ids = Object.keys(tot).filter(id => ALIMENTOS[id].grupo === g).sort((a, b) => tot[b] - tot[a]); if (!ids.length) continue;
     ids.forEach(id => { const c = costeDe(id, tot[id]); eur += c; if (g === 'pesc') eurPesc += c; });
-    grupos.push({id:g, titulo:GRUPOS[g][lang === 'ca' ? 1 : 0], items:ids.map(id => ({id, q:tot[id], texto:lineaCompra(id, tot[id], perfil, lang), dura:!!ALIMENTOS[id].dura}))});
+    grupos.push({id:g, titulo:GRUPOS[g][lang === 'ca' ? 1 : 0], items:ids.map(id => ({id, q:tot[id], texto:lineaCompra(id, tot[id], perfil, lang), dura:!!ALIMENTOS[id].dura, ojo:etiqueta(id, perfil)}))});
   }
   return {grupos, basicos:[...bas].map(x => DESPENSA[x][lang === 'ca' ? 1 : 0]).sort(), eur:Math.round(eur), eurPesc:Math.round(eurPesc)};
 }
@@ -43,13 +43,14 @@ const SALUDO = {es:'Hola, {nombre}. Esta es la compra de la semana:', ca:'Hola, 
 const SALUDO0 = {es:'Hola. Esta es la compra de la semana:', ca:'Hola. Aquesta és la compra de la setmana:'};
 export const saludoBase = (lang, nombre) => (nombre ? SALUDO : SALUDO0)[lang === 'ca' ? 'ca' : 'es'].replace('{nombre}', nombre || '');
 /* Mensaje para enviar. `quita(texto)` devuelve true si esa línea ya está comprada o en casa. */
-export function mensajeCompra(lista, {lang = 'es', saludo, quita = () => false} = {}){
+export function mensajeCompra(lista, {lang = 'es', saludo, quita = () => false, alergias = ''} = {}){
   const L = T[lang], partes = [];
   for (const g of lista.grupos){ if (g.id === 'pesc') continue; const l = g.items.filter(i => !quita(i)).map(i => '- ' + i.texto); if (l.length) partes.push(`*${g.titulo}*\n${l.join('\n')}`); }
   const pe = lista.grupos.find(g => g.id === 'pesc'), pl = pe ? pe.items.filter(i => !quita(i)).map(i => '- ' + i.texto) : [];
   if (pl.length) partes.push(`*${L.pesc.toUpperCase()}*\n${pl.join('\n')}`);
   if (!partes.length) return '';
   if (lista.basicos.length) partes.push(`${L.basicos}: ${lista.basicos.join(', ')}.`);
+  if (alergias) partes.push(`${L.alergia}: ${alergias}.`);
   partes.push(`${L.presu}: ${lista.eur} €`);
   return [saludo, ...partes].filter(Boolean).join('\n\n');
 }

@@ -7,7 +7,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r10 = v => Math.round(v/10)*10;
 
 export const OBJETIVOS = {
-  perder:{t:'Perder grasa', s:'Bajar poco a poco sin perder músculo'},
+  perder:{t:'Perder grasa', s:'Bajar poco a poco, a un ritmo prudente'},
   ganar:{t:'Ganar músculo', s:'Subir de peso despacio y entrenar fuerza'},
   mantener:{t:'Mantenerme y rendir más', s:'Mismo peso, más forma'},
   habitos:{t:'Crear buenos hábitos', s:'Comer mejor, moverme y dormir bien'}
@@ -18,22 +18,26 @@ export const TRABAJOS = {
   pie:{t:'De pie casi todo el día', s:'Tienda, hostelería, docencia', f:1.6},
   fisico:{t:'Trabajo físico', s:'Obra, almacén, campo', f:1.75}
 };
-export const SALUD = {
-  embarazo:'Embarazo o lactancia',
-  diabetes:'Diabetes o medicación para el azúcar',
-  organos:'Enfermedad del corazón, riñón o hígado',
-  tca:'Trastorno alimentario, ahora o antes'
-};
-export const EDAD_MIN = 16, EDAD_MAX = 90;
+/* Situaciones en las que la app se queda en un plan suave. Se enseñan todas juntas y solo se guarda sí o no,
+   nunca cuál: así no hay ningún diagnóstico en el móvil. */
+export const SALUD = [
+  'Embarazo, lactancia o parto en los últimos 6 meses',
+  'Diabetes, o medicación para el azúcar o la tensión',
+  'Enfermedad del corazón, riñón, hígado o pulmón',
+  'Dolor en el pecho, mareos o desmayos al hacer esfuerzo',
+  'Trastorno alimentario, ahora o antes',
+  'Operación o lesión reciente, o tu médico te ha pedido que no hagas ejercicio o que sigas una dieta concreta'
+];
+export const EDAD_MIN = 18, EDAD_MAX = 90;
 
 export const imc = p => p.peso / Math.pow(p.altura/100, 2);
 /* Con alguna de estas situaciones la app no calcula dieta ni carga de entreno: se queda en hábitos, sueño y movilidad. */
-export const modoCuidado = p => (p.salud || []).length > 0;
+export const modoCuidado = p => !!p.cuidado;
 
 /* Objetivo real tras los límites de seguridad. Devuelve también el porqué, para explicarlo en pantalla. */
 export function objetivoSeguro(p){
   const b = imc(p);
-  if (p.objetivo === 'perder' && p.edad < 18) return {objetivo:'mantener', aviso:'Con menos de 18 años no calculamos dietas para adelgazar: tu cuerpo aún está creciendo. Tu plan mantiene la energía y mejora los hábitos.'};
+  if (p.freno && p.objetivo === 'perder') return {objetivo:'mantener', aviso:'Has llegado a un peso bajo para tu altura. Por seguridad, tu plan ya no recorta energía: ahora la mantiene. Si has bajado sin buscarlo o te cuesta parar, habla con tu médico.'};
   if (p.objetivo === 'perder' && b < 20) return {objetivo:'mantener', aviso:'Tu peso ya es bajo para tu altura, así que tu plan no recorta energía: la mantiene.'};
   if (b < 18.5 && p.objetivo !== 'ganar') return {objetivo:'ganar', aviso:'Tu peso está por debajo de lo recomendado para tu altura. Tu plan suma un poco de energía. Te recomendamos comentarlo con tu médico.'};
   return {objetivo:p.objetivo, aviso:''};
@@ -58,7 +62,8 @@ export function objetivos(p, sesionesSemana, ajuste = 0){
   const entreno = gastoEntreno(p, sesionesSemana);
   const mantener = diario + entreno;
   const delta = objetivo === 'perder' ? -Math.min(mantener*0.18, 550) : objetivo === 'ganar' ? clamp(mantener*0.1, 150, 300) : 0;
-  const suelo = Math.max(p.sexo === 'h' ? 1500 : 1300, p.edad < 18 ? mantener : 0, bmr * 1.05);
+  if (p.freno) ajuste = Math.max(0, ajuste);
+  const suelo = Math.max(p.sexo === 'h' ? 1500 : 1300, bmr * 1.05);
   const kcal = r10(clamp(mantener + delta + ajuste, suelo, 4500));
 
   // Proteína sobre un peso de referencia, para no pasarse cuando hay mucho peso de más.
@@ -87,7 +92,7 @@ export function consejoCalorias(objetivo, medias, peso){
   if (medias.length < 3) return {nivel:'info', cambio:0, texto:'Pésate 2 o 3 veces por semana. Con 3 semanas de datos, aquí verás si conviene ajustar la comida.'};
   const [a, b, c] = medias.slice(-3), semana = c - b, dos = c - a, pct = semana/peso*100;
   if (objetivo === 'perder'){
-    if (pct < -1) return {nivel:'bad', cambio:150, texto:`Has bajado ${f(-semana)} kg esta semana: es demasiado rápido. Conviene comer 150 kcal más al día.`};
+    if (pct < -1) return {nivel:'bad', cambio:150, texto:`Has bajado ${f(-semana)} kg esta semana: es demasiado rápido. Conviene comer 150 kcal más al día. Si no lo buscabas o te encuentras mal, habla con tu médico.`};
     if (dos > -0.002*peso) return {nivel:'warn', cambio:-150, texto:`En 2 semanas la media ha cambiado ${f(dos)} kg. Si has seguido el plan, prueba con 150 kcal menos al día.`};
     return {nivel:'ok', cambio:0, texto:`Media semanal: ${f(b,1)} → ${f(c,1)} kg. Buen ritmo: sigue igual.`};
   }

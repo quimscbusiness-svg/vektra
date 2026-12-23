@@ -2,27 +2,27 @@
    Estado de la app: guardado, plan derivado, días y resúmenes.
    Todo vive en el móvil de la persona (localStorage). Nada sale de aquí.
    ===================================================================== */
-import { CLAVE, CLAVE_DEMO, CLAVE_MODO } from './config.js';
+import { CLAVE, CLAVE_DEMO, CLAVE_MODO, LEGAL, PREFIJO } from './config.js';
 import { addDays, mondayOf, todayISO, weekday, daysBetween, num, pad, hm } from './util.js';
 import { normalizar, derivar, diasTemprano, completo } from './motor/plan.js';
 import { generarSemana, platosDia, huecosDe, HUECOS, ORDEN } from './motor/menu.js';
 import { RECETAS } from './datos/recetas.js';
-import { ALIMENTOS } from './datos/alimentos.js';
+import { ALIMENTOS, ALERGIAS, ALERGIAS_CA } from './datos/alimentos.js';
 import { sesionesDe, semanaEntreno, tipoDe } from './motor/entreno.js';
-import { consejoCalorias } from './motor/nutricion.js';
+import { consejoCalorias, imc } from './motor/nutricion.js';
 import { listaCompra, mensajeCompra, saludoBase, nocheAntes, pasosPrep, notaPlato } from './motor/compra.js';
 
 export const GLASS_ML = 250;
 export const CATALOGO_HABITOS = [
   ['movilidad','Movilidad (5 min)','Hombros, cadera y espalda'], ['luz','Luz natural','Sal a la calle al poco de levantarte'], ['cafeina','Sin cafeína por la tarde','Café, té, cola y energéticas'],
   ['preparar','Preparar el día siguiente','Ropa y comida, antes de acostarte'], ['pasos','Caminar 30 minutos','Seguidos o repartidos'], ['verdura','Verdura en la comida y la cena','Media bandeja o medio plato'],
-  ['pantallas','Sin pantallas antes de dormir','La última media hora'], ['respirar','Respirar 5 minutos','Lento, por la nariz'], ['leer','Leer 10 minutos','Algo que te guste'], ['alcohol','Día sin alcohol',''], ['suplementos','Mis suplementos o medicación','Los que ya tomas']
+  ['pantallas','Sin pantallas antes de dormir','La última media hora'], ['respirar','Respirar 5 minutos','Lento, por la nariz'], ['leer','Leer 10 minutos','Algo que te guste'], ['alcohol','Día sin alcohol',''], ['suplementos','Mis suplementos','Los que ya tomas']
 ].map(([id, t, s]) => ({id, t, s}));
 export const habitosPorDefecto = p => { const s = ['luz','movilidad', p.objetivo === 'habitos' ? 'verdura' : 'preparar', p.trabajo === 'sentado' ? 'pasos' : 'cafeina']; if (p.objetivo === 'perder' && !s.includes('pasos')) s.push('pasos'); return CATALOGO_HABITOS.filter(h => s.includes(h.id)); };
 
 export function estadoInicial(){
-  return {version:1, perfil:null, creado:null, semilla:0, days:{}, measurements:{}, overrides:{}, weeks:{}, swaps:{}, shopChecks:{}, extras:[], cookDone:{}, celebrated:null, contacts:[],
-    envio:{fav:null, saludo:{}}, settings:{week:null, ajuste:0, theme:'auto', splash:true, haptics:true, sonido:true, reminders:true, lastBackup:null}};
+  return {version:1, legal:null, freno:false, perfil:null, creado:null, semilla:0, days:{}, measurements:{}, overrides:{}, weeks:{}, swaps:{}, shopChecks:{}, extras:[], cookDone:{}, celebrated:null, contacts:[],
+    envio:{fav:null, saludo:{}, alergias:false}, settings:{week:null, ajuste:0, theme:'auto', splash:true, haptics:true, sonido:true, reminders:true, lastBackup:null}};
 }
 /* Un archivo importado puede traer cualquier cosa: aquí solo pasa lo que se espera, con su tipo. */
 function limpiaFoto(f){
@@ -33,7 +33,9 @@ function limpiaFoto(f){
 }
 const obj = (v, d = {}) => v && typeof v === 'object' && !Array.isArray(v) ? v : d;
 export function migrate(s){
-  s = obj(s); const b = estadoInicial(), out = {...b, ...s, settings:{...b.settings, ...obj(s.settings)}, envio:{...b.envio, ...obj(s.envio)}};
+  s = obj(s); const b = estadoInicial(), solo = (base, x) => Object.fromEntries(Object.keys(base).map(k => [k, x[k] === undefined ? base[k] : x[k]])), out = {...solo(b, s), settings:solo(b.settings, obj(s.settings)), envio:solo(b.envio, obj(s.envio))};
+  const l = obj(s.legal, null); out.legal = l && /^[\d.]{1,8}$/.test(l.version || '') && /^\d{4}-\d{2}-\d{2}$/.test(l.fecha || '') ? {version:l.version, fecha:l.fecha} : null; out.freno = !!s.freno; out.envio.alergias = !!out.envio.alergias; out.semilla = Number(out.semilla) >>> 0;
+  for (const k of ['splash','haptics','sonido','reminders']) out.settings[k] = !!out.settings[k];
   out.perfil = s.perfil ? normalizar(s.perfil) : null; if (out.perfil && !completo(out.perfil)) out.perfil = null;
   out.days = {}; for (const [k, v] of Object.entries(obj(s.days))) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) out.days[k] = normalizeDay(v);
   for (const k of ['measurements','overrides','weeks','swaps','shopChecks','cookDone']) out[k] = obj(s[k]);
@@ -78,9 +80,28 @@ export function saveSoon(){ G.sucio = true; G.alGuardar('Guardando…'); clearTi
 /* ---------- Plan derivado del perfil ---------- */
 export let plan = null;           // {P, cuidado, obj, horas, semanaTipo, sueno}
 let memoSes = new Map(), memoDia = new Map();
-export function recalcular(){ memoSes = new Map(); memoDia = new Map(); plan = state.perfil ? derivar(state.perfil, state.settings.ajuste) : null; if (plan && !state.settings.week) state.settings.week = {...plan.semanaTipo}; }
+export function recalcular(){ memoSes = new Map(); memoDia = new Map(); plan = state.perfil ? derivar(state.perfil, state.settings.ajuste, state.freno) : null; if (plan && !state.settings.week) state.settings.week = {...plan.semanaTipo}; }
 recalcular();
 export const cuidado = () => !!(plan && plan.cuidado);
+
+/* ---------- Condiciones y permiso para los datos de salud ---------- */
+export const acuerdoHecho = () => !!state.legal && state.legal.version === LEGAL.version;
+export function guardarAcuerdo(){ state.legal = {version:LEGAL.version, fecha:todayISO()}; }
+/* Borra todo lo que la app ha guardado en este móvil, también borradores y restos. */
+export function borrarTodo(){
+  clearTimeout(timer); G.sucio = false; G.demo = false;
+  for (const s of ['localStorage','sessionStorage']) try{ const a = globalThis[s]; for (const k of Object.keys(a)) if (k.startsWith(PREFIJO)) a.removeItem(k); }catch(e){}
+  state = estadoInicial(); recalcular();
+}
+
+/* ---------- Freno de seguridad: si el peso apuntado baja demasiado, el plan deja de recortar energía ---------- */
+function ultimosPesos(){ const hoy = todayISO(); return Object.keys(state.days).filter(d => d <= hoy && d >= addDays(hoy, -20) && state.days[d].weight != null).sort().slice(-2).map(d => state.days[d].weight); }
+const todosBajo = (p, tope) => { const v = ultimosPesos(); return !!p.altura && v.length === 2 && v.every(w => imc({altura:p.altura, peso:w}) < tope); }; // dos pesajes seguidos: uno solo puede ser un error al escribir
+export const pesoMuyBajo = () => !!state.perfil && !cuidado() && todosBajo(state.perfil, 18.5);
+export function vigilarPeso(){
+  if (!plan || cuidado() || state.freno || state.perfil.objetivo !== 'perder' || !todosBajo(state.perfil, 20)) return false;
+  congelarMenus(); state.freno = true; state.settings.ajuste = Math.max(0, state.settings.ajuste); recalcular(); rehacerMenus(); save(); return true;
+}
 
 /* ---------- Entreno ---------- */
 export const semanaPlan = d => Math.max(0, Math.floor(daysBetween(mondayOf(state.creado || todayISO()), mondayOf(d)) / 7));
@@ -164,9 +185,10 @@ export const semanaCompra = () => { const hoy = todayISO(), mon = mondayOf(hoy);
 export const tachado = (mon, id) => !!(state.shopChecks[mon] && state.shopChecks[mon][id]);
 export const favorito = () => state.contacts.find(c => c.id === state.envio.fav) || null;
 export const saludoPara = c => { const l = idioma(), t = state.envio.saludo[l]; return t ? t.replace('{nombre}', c ? c.name : '').replace(/ +([,.!])/g, '$1').replace(/, *([.!])/g, '$1') : saludoBase(l, c ? c.name : ''); };
+export const textoAlergias = (lang = idioma()) => (state.perfil ? state.perfil.alergias : []).map(a => lang === 'ca' ? ALERGIAS_CA[a] : ALERGIAS[a].split(' (')[0].toLowerCase()).join(', ');
 export function mensaje(mon, c = favorito(), saludo = null){
   const L = compra(mon), lang = idioma(), ex = state.extras.filter(x => !x.on);
-  let t = mensajeCompra(L, {lang, saludo:saludo ?? saludoPara(c), quita:i => tachado(mon, i.id)});
+  let t = mensajeCompra(L, {lang, saludo:saludo ?? saludoPara(c), quita:i => tachado(mon, i.id), alergias:state.envio.alergias ? textoAlergias(lang) : ''});
   if (ex.length){ const bloque = `*${lang === 'ca' ? 'TAMBÉ' : 'TAMBIÉN'}*\n${ex.map(x => '- ' + x.t).join('\n')}`; t = t ? t + '\n\n' + bloque : (saludo ?? saludoPara(c)) + '\n\n' + bloque; }
   return t;
 }
@@ -229,18 +251,18 @@ export function weeklyWeights(n){ const out = []; let mon = mondayOf(todayISO())
 export const consejo = () => consejoCalorias(plan.obj.objetivo, weeklyWeights(6).filter(x => x.avg != null).map(x => x.avg), state.perfil.peso);
 
 /* ---------- Alta y cambios de perfil ---------- */
-export function crearPerfil(perfil, {contacto = null} = {}){
-  const nuevo = !state.perfil; perfil = normalizar(perfil);
+export function crearPerfil(perfil, {contacto = null, acuerdo = false} = {}){
+  const nuevo = !state.perfil; perfil = normalizar(perfil); if (acuerdo) guardarAcuerdo();
   if (!perfil.habitos.length) perfil.habitos = habitosPorDefecto(perfil);
   if (nuevo){ state.creado = todayISO(); state.semilla = (Date.now() ^ Math.floor(Math.random()*1e9)) >>> 0; } else congelarPasado();
-  const antes = state.perfil; state.perfil = perfil;
-  const cambiaEntreno = !antes || ['dias','estilo','nivel','minutos','salud','cardio','lesiones'].some(k => JSON.stringify(antes[k]) !== JSON.stringify(perfil[k]));
+  const antes = state.perfil, frenaba = state.freno; state.perfil = perfil; state.freno = !perfil.cuidado && perfil.objetivo === 'perder' && todosBajo(perfil, 20);
+  const cambiaEntreno = !antes || ['dias','estilo','nivel','minutos','cuidado','cardio','lesiones'].some(k => JSON.stringify(antes[k]) !== JSON.stringify(perfil[k]));
   if (cambiaEntreno){ state.settings.week = semanaEntreno(perfil); state.swaps = {}; for (const d of Object.keys(state.overrides)) if (d >= todayISO()) delete state.overrides[d]; }
   else if (JSON.stringify(antes.material) !== JSON.stringify(perfil.material)) state.swaps = {};
   if (contacto && contacto.name){ const id = 'c' + Date.now(); state.contacts.push({id, name:contacto.name, tel:contacto.tel || ''}); state.envio.fav = id; }
   recalcular(); const hoy = state.days[todayISO()]; if (hoy && !hoy.training.completed) hoy.training.type = plannedFor(todayISO());
-  const come = ['dieta','alergias','noGusta','polvo','nComidas','taper','prepDia','maxMin','presupuesto','peso','altura','edad','sexo','objetivo','trabajo','salud','horaEntreno'];
-  if (cambiaEntreno || come.some(k => JSON.stringify(antes[k]) !== JSON.stringify(perfil[k]))) rehacerMenus();
+  const come = ['dieta','alergias','noGusta','polvo','nComidas','taper','prepDia','maxMin','presupuesto','peso','altura','edad','sexo','objetivo','trabajo','cuidado','horaEntreno'];
+  if (cambiaEntreno || frenaba !== state.freno || come.some(k => JSON.stringify(antes[k]) !== JSON.stringify(perfil[k]))) rehacerMenus();
   save();
 }
 export { HUECOS, ORDEN, hm };

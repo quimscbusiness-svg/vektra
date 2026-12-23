@@ -2,13 +2,17 @@
 import { $, app, toast, haptic, openModal, closeModal, emptyState } from '../ui.js';
 import { ICON, catOf, esc, fmt, hm, todayISO, addDays, mondayOf, weekday, daysBetween, parse, weekRange, shortDate, DAY_NAMES, WEEK_ORDER, min1 } from '../util.js';
 import { state, plan, cuidado, hayMenu, huecos, HUECOS, ORDEN, menuDia, nota, idsDe, cambiarPlato, regenerarSemana, limiteMenu, compra, semanaCompra, tachado, saveSoon, save, pasosTaper, tareasNoche, olvidarDias } from '../estado.js';
-import { alternativas } from '../motor/menu.js';
+import { alternativas, etiqueta } from '../motor/menu.js';
+import { ALERGIAS } from '../datos/alimentos.js';
 import { openCook } from '../modos.js';
 import { botonEnviar } from './enviar.js';
 
 let vista = 'menu', sel = null, mon = null;
 export const verDieta = (v, d = null) => { vista = v; sel = d || todayISO(); mon = null; };
 
+const nombresAl = l => l.map(a => ALERGIAS[a].split(' (')[0].toLowerCase()).join(' ni ');
+/* «Mira la etiqueta»: productos que algunas marcas hacen con algo a lo que esta persona es alérgica. */
+const ojoTxt = l => l.length ? `Mira que no lleve ${nombresAl(l)}` : '';
 export function macroCard(d){
   const t = menuDia(d).total, o = plan.obj; if (!t.kcal) return '';
   const filas = [['Energía', t.kcal, o.kcal, o.kcal[1]*1.18, 'kcal', '--amber'], ['Proteína', t.p, o.p, o.p[1]*1.25, 'g', '--blue'], ['Grasa', t.g, o.g, o.g[1]*1.25, 'g', '--violet']];
@@ -20,7 +24,7 @@ export function timeline(d, {cambiar = false} = {}){
   return `<div class="tl">${hs.map(h => { const x = p[h], [col, ico] = catOf(x);
     return `<div class="tl-item" style="--c:var(${col})"><div class="tl-time"><span class="cat">${ico}</span><b>${hm(plan.horas[h])}</b><span>${HUECOS[h]}</span></div>
       <div class="tl-card"><div class="row between" style="align-items:flex-start"><b class="tl-name">${esc(x.name)}</b>${x.fish ? '<span class="pill fish">Pescado</span>' : ''}</div>
-        <details ${h === 'comida' || h === 'cena' ? 'open' : ''}><summary class="small muted">Ingredientes</summary><ul class="ing">${x.items.map(i => `<li><span>${esc(i.n)}</span><b>${esc(i.txt)}</b></li>`).join('')}</ul></details>
+        <details ${h === 'comida' || h === 'cena' ? 'open' : ''}><summary class="small muted">Ingredientes</summary><ul class="ing">${x.items.map(i => { const o = ojoTxt(etiqueta(i.id, plan.P)); return `<li><span>${esc(i.n)}${o ? `<small class="ojo">${esc(o)}</small>` : ''}</span><b>${esc(i.txt)}</b></li>`; }).join('')}</ul></details>
         <div class="row wrap chips"><span class="pill">${x.kcal} kcal</span><span class="pill">${x.p} g prot.</span><span class="pill prep">${esc(nota(d, h))}</span></div>
         <div class="row tl-acc">${x.pasos(1).length ? `<button class="small" data-action="cocinar" data-d="${d}" data-h="${h}">${ICON.pot} Receta</button>` : ''}${cambiar && h !== 'pre' ? `<button class="small" data-action="plato-cambiar" data-d="${d}" data-h="${h}">${ICON.swap} Cambiar</button>` : ''}</div></div></div>`; }).join('')}</div>`;
 }
@@ -39,7 +43,7 @@ function menuHTML(){
   <section class="card"><h2>La semana de un vistazo</h2><div class="wk"><div class="wk-row wk-h"><span></span><span>Comida</span><span>Cena</span></div>
     ${WEEK_ORDER.map(w => { const x = addDays(lun, (w + 6) % 7), p = menuDia(x).platos; return `<button class="wk-row ${x === d ? 'on' : ''}" data-action="diet-day" data-d="${x}"><b>${DAY_NAMES[w].slice(0, 3)}</b><span>${esc((p.comida || {}).name || '—')}</span><span>${esc((p.cena || {}).name || '—')}</span></button>`; }).join('')}</div>
     ${addDays(lun, 6) >= hoy ? `<button class="list-btn center" data-action="semana-otra" data-mon="${lun}">${ICON.swap} Proponme otra semana</button>` : ''}</section>
-  <section class="card"><h2>Tu dieta</h2><div class="stat"><span>Objetivo diario</span><b>${fmt(plan.obj.centro.kcal, 0)} kcal · ${plan.obj.centro.p} g prot.</b></div><button class="list-btn center" data-action="editar-paso" data-paso="dieta">Cambiar dieta, alergias o gustos</button><p class="small muted">Con alergias, lee siempre la etiqueta: la app no puede comprobar trazas ni marcas.</p></section>`;
+  <section class="card"><h2>Tu dieta</h2><div class="stat"><span>Objetivo diario</span><b>${fmt(plan.obj.centro.kcal, 0)} kcal · ${plan.obj.centro.p} g prot.</b></div><button class="list-btn center" data-action="editar-paso" data-paso="dieta">Cambiar dieta, alergias o gustos</button><p class="small muted">Cantidades orientativas, calculadas con una fórmula. Con alergias, lee siempre la etiqueta: la app no puede ver trazas ni marcas.</p></section>`;
 }
 /* ---------- Cambiar un plato ---------- */
 function cambiarHoja(d, h){
@@ -54,7 +58,7 @@ function compraHTML(){
   return `<div class="seg semsel" role="group" aria-label="Semana">${[[esta,'Esta semana'],[prox,'La que viene']].map(([m, l]) => `<button data-action="compra-sem" data-mon="${m}" class="${m === mon ? 'on' : ''}" aria-pressed="${m === mon}">${l}</button>`).join('')}</div>
   <section class="card"><div class="eyebrow">Del ${shortDate(c.desde)} al ${shortDate(c.hasta)}</div><div class="shop-total" style="margin-top:8px"><b>≈ ${c.eur} €</b><span class="small muted" id="shop-n">${hechos} de ${items.length}</span></div><div class="progress-line"><div id="shop-bar" style="width:${items.length ? Math.round(hechos/items.length*100) : 0}%"></div></div>
     <p class="small muted">Marca lo que ya tienes en casa: no se enviará.</p><div id="env-caja">${botonEnviar(mon)}</div></section>
-  <section class="card" style="--c:var(--teal)">${c.grupos.map(g => `<h3>${esc(g.titulo[0] + g.titulo.slice(1).toLowerCase())}</h3>${g.items.map(i => { const on = tachado(mon, i.id); return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-shop="${i.id}" ${on ? 'checked' : ''}><span class="txt">${esc(i.texto)}</span></label>`; }).join('')}`).join('')}
+  <section class="card" style="--c:var(--teal)">${c.grupos.map(g => `<h3>${esc(g.titulo[0] + g.titulo.slice(1).toLowerCase())}</h3>${g.items.map(i => { const on = tachado(mon, i.id); return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-shop="${i.id}" ${on ? 'checked' : ''}><span><span class="txt">${esc(i.texto)}</span>${i.ojo.length ? `<span class="sub ojo">${esc(ojoTxt(i.ojo))}</span>` : ''}</span></label>`; }).join('')}`).join('')}
     ${c.basicos.length ? `<h3>Básicos</h3><p class="small">${esc(c.basicos.join(', '))}</p>` : ''}</section>
   ${listaManual()}<p class="small muted center">El precio es orientativo: cambia según la tienda y la zona.</p>`;
 }

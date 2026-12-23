@@ -6,7 +6,7 @@
    Todo es determinista: misma persona y misma semana → mismo menú.
    ===================================================================== */
 import { ALIMENTOS, CAMBIOS, CORTO, DIETAS } from '../datos/alimentos.js';
-import { RECETAS, PRINCIPALES, DESAYUNOS, TENTEMPIES } from '../datos/recetas.js';
+import { RECETAS, PRINCIPALES, DESAYUNOS, TENTEMPIES, DESPENSA_ALERGIA } from '../datos/recetas.js';
 
 export const ORDEN = ['pre','desayuno','media','comida','merienda','cena'];
 export const HUECOS = {pre:'Antes de entrenar', desayuno:'Desayuno', media:'Media mañana', comida:'Comida', merienda:'Merienda', cena:'Cena'};
@@ -27,6 +27,8 @@ export function permitido(id, perfil, veto = prohibidas(perfil)){
   const a = ALIMENTOS[id];
   return !!a && !a.tags.some(t => veto.has(t)) && !(perfil.noGusta || []).includes(id);
 }
+/* Alergias de esta persona que algunas marcas de este producto llevan: se avisa para que mire la etiqueta. */
+export function etiqueta(id, perfil){ const a = perfil.alergias || []; return ALIMENTOS[id] ? ALIMENTOS[id].ojo.filter(t => a.includes(t)) : []; }
 /* Alternativa cuando un alimento no vale. null = el plato no se puede hacer. */
 function sustituto(id, perfil, veto, usados){
   const vistos = new Set([id]); let cola = [...(CAMBIOS[id] || [])];
@@ -42,6 +44,7 @@ export function adaptar(rid, perfil){
   const r = RECETAS[rid]; if (!r) return null;
   if (r.polvo && !perfil.polvo) return null;
   const veto = prohibidas(perfil), mapa = {}, ing = [];
+  if (r.desp.some(x => (DESPENSA_ALERGIA[x] || []).some(t => veto.has(t)))) return null;
   const usados = new Set(r.ing.map(i => i.id).filter(id => permitido(id, perfil, veto)));
   for (const i of r.ing){
     let id = i.id;

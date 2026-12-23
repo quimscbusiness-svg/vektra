@@ -1,6 +1,6 @@
 {
   "name": "vektra",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Plan personal de dieta, entreno y hábitos (PWA).",
@@ -9,12 +9,16 @@
     "icons": "node tools/make-icons.mjs . && node tools/make-splash.mjs",
     "test:motor": "node --test tests/motor.test.mjs",
     "test:app": "playwright test",
-    "test": "npm run test:motor && npm run test:app"
+    "test": "npm run test:motor && npm run test:app",
+    "listo": "node tools/listo.mjs",
+    "titular": "node tools/titular.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "axe-core": "4.14.1",
     "http-server": "14.1.1",
     "playwright": "1.63.0",
-    "sharp": "0.33.5"
-  }
+    "sharp": "0.35.6"
+  },
+  "license": "UNLICENSED"
 }

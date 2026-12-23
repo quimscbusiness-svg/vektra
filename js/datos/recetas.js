@@ -284,6 +284,9 @@ export const DESPENSA = {
   canela:['canela','canyella'], laurel:['laurel','llorer'], vinagre:['vinagre','vinagre'], albahaca:['albahaca','alfàbrega'], eneldo:['eneldo','anet'], jengibre:['jengibre','gingebre'], curcuma:['cúrcuma','cúrcuma']
 };
 
+/* Alérgenos de los básicos de despensa: si alguien los tiene, la receta que los usa no sale. */
+export const DESPENSA_ALERGIA = {curry:['mostaza','apio'], vinagre:['sulfitos']};
+
 export const RECETAS = {};
 for (const [tipo, lista] of [['principal', PRINCIPALES], ['desayuno', DESAYUNOS], ['tentempie', TENTEMPIES], ['pre', [PRE]]])
   for (const r of lista){

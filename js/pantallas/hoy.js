@@ -1,8 +1,8 @@
 /* Pantalla HOY: qué toca ahora y las casillas del día. */
 import { $, app, toast, haptic, confeti, seg } from '../ui.js';
 import { ICON, TIPO, catOf, esc, fmt, hm, longDate, todayISO, addDays, weekday, daysBetween, mondayOf, num, DAY_NAMES, reduceMotion, min1 } from '../util.js';
-import { state, plan, cuidado, hayMenu, huecos, HUECOS, menuDia, nota, tareasNoche, plannedFor, sesion, kindOf, getDay, ensureDay, blankDay, dayItems, dayParts, reqDe, sleepHours, saveSoon, save, GLASS_ML, compra, semanaCompra, tachado, G, limiteMenu } from '../estado.js';
-import { openCook, openEntreno } from '../modos.js';
+import { state, plan, cuidado, hayMenu, huecos, HUECOS, menuDia, nota, tareasNoche, plannedFor, sesion, kindOf, getDay, ensureDay, blankDay, dayItems, dayParts, reqDe, sleepHours, saveSoon, save, vigilarPeso, pesoMuyBajo, GLASS_ML, compra, semanaCompra, tachado, G, limiteMenu } from '../estado.js';
+import { openCook, openEntreno, avisoCocina } from '../modos.js';
 import { botonEnviar } from './enviar.js';
 import { macroCard, timeline } from './dieta.js';
 import { tarjetaSesion } from './entreno.js';
@@ -23,6 +23,8 @@ function avisos(d, day){
   const out = [];
   if (day && day.sick) out.push(['info','Día de baja: no cuenta como fallo ni rompe la racha. Descansa y, si no mejoras, consulta a un médico.']);
   if (day && day.sleep.hours != null && day.sleep.hours < 6 && !['descanso','paseo','movilidad'].includes(kindOf(plannedFor(d)))) out.push(['bad','Has dormido menos de 6 h. Hoy va mejor un paseo o movilidad que un entreno duro.', d === todayISO() && !day.training.completed ? '<button class="small" data-action="suave-hoy">Cambiar por un paseo</button>' : '']);
+  if (d === todayISO() && state.freno) out.push(['info', plan.obj.aviso]);
+  else if (d === todayISO() && pesoMuyBajo()) out.push(['info','Tu peso está por debajo de lo recomendado para tu altura. Coméntalo con tu médico, sobre todo si has bajado sin buscarlo.']);
   if (d !== todayISO() || !state.settings.reminders) return out;
   const m = ahora(), H = plan.horas, r = reqDe(d, day);
   if (m >= H.despertar && m < H.despertar + 300 && !(day && day.sleep.wake)) out.push(['warn','Apunta cómo has dormido esta noche.']);
@@ -79,8 +81,8 @@ export function renderHoy(){
     <div class="grid2"><label class="field"><span>Me acosté</span><input type="time" data-f="sleep.bed" value="${esc(day.sleep.bed)}"></label><label class="field"><span>Me levanté</span><input type="time" data-f="sleep.wake" value="${esc(day.sleep.wake)}"></label></div>
     <p>Horas dormidas: <b id="sleep-hours">—</b> <span class="small muted">· objetivo ${req.s} h o más</span></p>
     <div class="field"><span>¿Cómo has dormido?</span>${seg('quality', [[1,'Fatal'],[2,'Mal'],[3,'Normal'],[4,'Bien'],[5,'Genial']], day.sleep.quality)}</div></div>
-  <div class="card" style="--c:var(--violet)"><h2><span class="tag"></span>Peso y notas</h2>
-    ${state.perfil.salud.includes('tca') ? '' : `<label class="field"><span>Peso (kg, opcional: mejor en ayunas)</span><input inputmode="decimal" data-f="weight" data-num value="${day.weight != null ? String(day.weight).replace('.', ',') : ''}" placeholder="—"></label>`}
+  <div class="card" style="--c:var(--violet)"><h2><span class="tag"></span>${cuidado() ? 'Notas' : 'Peso y notas'}</h2>
+    ${cuidado() ? '' : `<label class="field"><span>Peso (kg, opcional: mejor en ayunas)</span><input inputmode="decimal" data-f="weight" data-num value="${day.weight != null ? String(day.weight).replace('.', ',') : ''}" placeholder="—"></label>`}
     <label class="field"><span>Notas del día</span><textarea data-f="notes" placeholder="Energía, hambre, ánimo…">${esc(day.notes)}</textarea></label>
     <label class="check"><input type="checkbox" data-f="sick" ${day.sick ? 'checked' : ''}><span><b>Hoy estoy de baja</b><span class="sub">No cuenta en los porcentajes ni rompe la racha</span></span></label></div>`;
   requestAnimationFrame(() => requestAnimationFrame(refrescar));
@@ -102,6 +104,7 @@ export function refrescar(){
   const b = $('banners'), html = avisos(sel, getDay(sel)).map(([lv, t, x]) => `<div class="banner ${lv}">${esc(t)}${x || ''}</div>`).join(''); if (b && b.innerHTML !== html) b.innerHTML = html;
   if (actuado && sel === todayISO() && p >= 80 && state.celebrated !== sel && !day.sick){ state.celebrated = sel; saveSoon(); haptic([12,40,12]); toast('Día cerrado 💪'); confeti(); }
 }
+let tPeso = 0; // espera a que se termine de escribir el peso
 export function campo(el){
   const day = ensureDay(sel), f = el.dataset.f, v = el.type === 'checkbox' ? el.checked : el.dataset.num !== undefined ? num(el.value) : el.value, [a, b] = f.split('.'); actuado = true;
   if (f === 'weight' && v != null && (v < 30 || v > 300)) return;
@@ -109,6 +112,7 @@ export function campo(el){
   if (el.type === 'checkbox') haptic(v ? 12 : 6);
   if (a === 'sleep') day.sleep.hours = sleepHours(day.sleep.bed, day.sleep.wake);
   if (f === 'training.completed'){ day.training.type = plannedFor(sel); if (v && !day.training.duration) day.training.duration = sesion(day.training.type, sel).duration || null; }
+  if (f === 'weight') clearTimeout(tPeso), tPeso = setTimeout(() => { if (vigilarPeso()){ toast('Tu plan deja de recortar energía'); if (app.tab === 'hoy') app.renderKeepScroll(); } }, 1500);
   saveSoon(); if (f === 'sick' || f === 'training.completed') app.renderKeepScroll(); else refrescar();
 }
 export const acciones = {
@@ -119,7 +123,7 @@ export const acciones = {
   quality:el => { const day = ensureDay(sel), q = +el.dataset.v; day.sleep.quality = day.sleep.quality === q ? null : q; el.parentElement.querySelectorAll('button').forEach(b => { const on = +b.dataset.v === day.sleep.quality; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); saveSoon(); },
   'sleep-target':() => { const day = ensureDay(sel), f = m => { const [h, x] = hm(m).split(':'); return `${h.padStart(2, '0')}:${x}`; }; day.sleep.bed = f(plan.horas.dormir); day.sleep.wake = f(plan.horas.despertar); day.sleep.hours = sleepHours(day.sleep.bed, day.sleep.wake); actuado = true; saveSoon(); app.renderKeepScroll(); },
   empezar:el => openEntreno(el.dataset.d || sel, el.dataset.id || plannedFor(el.dataset.d || sel)),
-  cocinar:el => { const {d, h} = el.dataset, p = menuDia(d).platos[h]; if (p) openCook(p.name, p.pasos, `c:${d}:${h}:${p.rid}`, {raciones:1}); },
+  cocinar:el => { const {d, h} = el.dataset, p = menuDia(d).platos[h]; if (p) openCook(p.name, p.pasos, `c:${d}:${h}:${p.rid}`, {raciones:1, aviso:avisoCocina(p.items.map(i => i.id))}); },
   'suave-hoy':() => { state.overrides[sel] = 'paseo'; ensureDay(sel).training.type = 'paseo'; save(); app.renderKeepScroll(); toast('Hoy, paseo'); }
 };
 export { min1, DAY_NAMES, mondayOf, G };
