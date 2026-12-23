@@ -1,0 +1,99 @@
+/* =====================================================================
+   Arranque, navegación y eventos. Módulos ES, sin dependencias ni compilación.
+   ===================================================================== */
+import { APP, CLAVE, CLAVE_DEMO, CLAVE_MODO } from './config.js';
+import { $, app, toast, haptic, openModal, closeModal, initModal, copyText, inFrame } from './ui.js';
+import { reduceMotion, todayISO, addDays, hm } from './util.js';
+import * as E from './estado.js';
+import { initModos, modoAbierto } from './modos.js';
+import { initOnb, bienvenida, onbAbierto, cerrarOnb } from './onboarding.js';
+import { crearDemo } from './demo.js';
+import * as hoy from './pantallas/hoy.js';
+import * as dieta from './pantallas/dieta.js';
+import * as entreno from './pantallas/entreno.js';
+import * as cal from './pantallas/calendario.js';
+import * as progreso from './pantallas/progreso.js';
+import * as ajustes from './pantallas/ajustes.js';
+import * as enviar from './pantallas/enviar.js';
+
+const { G } = E, view = $('view');
+const TABS = {
+  hoy:['Hoy', hoy.renderHoy, () => { const h = new Date().getHours(); return `${h >= 5 && h < 13 ? 'Buenos días' : h >= 13 && h < 21 ? 'Buenas tardes' : 'Buenas noches'}, ${E.state.perfil.nombre}`; }],
+  dieta:['Dieta', dieta.renderDieta, dieta.subtitulo], entreno:['Entreno', entreno.renderEntreno, entreno.subtitulo], calendario:['Calendario', cal.renderCalendario, cal.subtitulo],
+  progreso:['Progreso', progreso.renderProgreso, progreso.subtitulo], ajustes:['Ajustes', ajustes.renderAjustes, ajustes.subtitulo]
+};
+const ACC = {...hoy.acciones, ...dieta.acciones, ...entreno.acciones, ...cal.acciones, ...progreso.acciones, ...ajustes.acciones, ...enviar.acciones,
+  close:closeModal, 'goto-settings':() => setTab('ajustes'), 'goto-day':el => { hoy.verDia(el.dataset.d); closeModal(); setTab('hoy'); },
+  'copy-text':() => { const t = $('copy-text'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('Copiado'), () => { try{ document.execCommand('copy'); }catch(e){} toast('Texto seleccionado: cópialo'); }); },
+  'salir-demo':() => app.salirDemo(true)
+};
+
+function pildora(){ const p = $('tab-pill'), b = document.querySelector(`#tabs button[data-tab="${app.tab}"]`); if (!b || !b.offsetWidth){ p.style.opacity = '0'; return; } p.style.opacity = '1'; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; }
+function render(){ if (!E.state.perfil) return; TABS[app.tab][1](); $('subtitle').textContent = TABS[app.tab][2](); $('demo-bar').classList.toggle('hidden', !G.demo); $('storage-flag').classList.toggle('hidden', !G.soloMemoria && G.ok); }
+function setTab(t, animar = true){
+  const ir = () => { app.tab = t; $('title').textContent = TABS[t][0]; document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); render(); scrollTo(0, 0); pildora(); };
+  if (animar && app.tab !== t && document.startViewTransition && !reduceMotion()) document.startViewTransition(ir); else ir();
+}
+app.render = render; app.setTab = setTab; app.renderKeepScroll = () => { const y = scrollY; render(); scrollTo(0, y); };
+app.tema = () => { const t = E.state.settings.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+
+/* ---------- Ejemplo ---------- */
+const modoDemo = si => { G.demo = si; try{ if (si) localStorage.setItem(CLAVE_MODO, 'demo'); else { localStorage.removeItem(CLAVE_MODO); localStorage.removeItem(CLAVE_DEMO); } }catch(e){} };
+app.salirDemo = volver => { if (!G.demo) return; E.save(); modoDemo(false); E.recargar(); app.tema(); if (volver) app.empezar(); };
+app.empezar = () => { if (E.state.perfil){ cerrarOnb(); hoy.verDia(todayISO()); app.tema(); setTab('hoy', false); } else bienvenida(); };
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('#tabs button'); if (t){ haptic(6); if (t.dataset.tab === 'dieta' && app.tab !== 'dieta') dieta.verDieta('menu'); if (t.dataset.tab === 'entreno' && app.tab !== 'entreno') entreno.verEntreno(todayISO()); if (t.dataset.tab === 'hoy' && app.tab === 'hoy') hoy.verDia(todayISO()); setTab(t.dataset.tab); return; }
+  const el = e.target.closest('[data-action]'); if (el && ACC[el.dataset.action]) ACC[el.dataset.action](el);
+});
+view.addEventListener('input', e => { const el = e.target; if (app.tab === 'hoy' && el.dataset.f && el.type !== 'checkbox' && el.type !== 'time') hoy.campo(el); });
+view.addEventListener('change', e => { const el = e.target;
+  if (app.tab === 'hoy' && el.dataset.f) hoy.campo(el);
+  if (el.dataset.hecho !== undefined){ if (el.checked) E.state.cookDone[el.dataset.hecho] = true; else delete E.state.cookDone[el.dataset.hecho]; el.closest('label').classList.toggle('done', el.checked); haptic(8); E.saveSoon(); }
+  if (el.dataset.shop !== undefined || el.dataset.extra !== undefined) dieta.marcarCompra(el);
+  if (app.tab === 'ajustes') ajustes.cambiar(el);
+});
+view.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'extra-form') dieta.anadirExtra(); });
+$('sheet').addEventListener('input', e => { const id = e.target.id; if (id === 'env-saludo') enviar.escribirSaludo(e.target.value); if (id === 'env-nombre' || id === 'env-tel') enviar.escribirPersona(); });
+$('import-file').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => ajustes.importar(String(r.result)); r.readAsText(f); e.target.value = ''; });
+
+/* ---------- Guardado y cambio de día ---------- */
+G.alFallar = () => { $('storage-flag').classList.remove('hidden'); toast('No se ha podido guardar. Haz una copia de tus datos.'); };
+let ultimoDia = todayISO();
+function pulso(){ if (!E.state.perfil || onbAbierto()) return; const h = todayISO(); if (h !== ultimoDia){ const antes = ultimoDia; ultimoDia = h; if (hoy.sel === antes) hoy.verDia(h); if (!modoAbierto()) app.renderKeepScroll(); } else if (app.tab === 'hoy' && !modoAbierto()) hoy.refrescar(); }
+setInterval(pulso, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ if (G.sucio) E.save(); } else pulso(); });
+addEventListener('pagehide', () => { if (G.sucio) E.save(); });
+addEventListener('storage', e => { if (e.key === E.claveActiva() && !G.sucio && !onbAbierto() && !modoAbierto()){ E.recargar(); app.empezar(); } });
+addEventListener('resize', pildora); document.fonts && document.fonts.ready.then(pildora);
+
+/* ---------- Actualizaciones ---------- */
+function actualizaciones(){
+  if (inFrame || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  const habia = !!navigator.serviceWorker.controller; let ya = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !ya){ ya = true; location.reload(); } });
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    const ofrece = w => { const b = $('update-btn'); b.onclick = () => { b.disabled = true; b.textContent = 'Actualizando…'; if (G.sucio) E.save(); w.postMessage('SKIP_WAITING'); }; $('update').classList.remove('hidden'); };
+    if (reg.waiting && navigator.serviceWorker.controller) ofrece(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ofrece(w); }); });
+    const mira = () => reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) mira(); }); window.__buscar = mira;
+  }).catch(() => {});
+}
+
+/* ---------- Arranque ---------- */
+function boot(){
+  app.tema(); initModal(); initModos();
+  initOnb({demo:() => { modoDemo(true); crearDemo(); app.empezar(); toast('Datos inventados: toca lo que quieras'); }, fin:() => { hoy.verDia(todayISO()); app.tema(); setTab('hoy', false); }});
+  const q = new URLSearchParams(location.search);
+  if (q.has('ejemplo') && !E.state.perfil){ modoDemo(true); crearDemo(); }
+  if (E.state.perfil){ if (q.get('vista') === 'compra') dieta.verDieta('compra'); const t = q.get('tab'); setTab(TABS[t] ? t : 'hoy', false); if (!reduceMotion()){ view.classList.add('enter'); setTimeout(() => view.classList.remove('enter'), 800); } }
+  else bienvenida();
+  const S = window.Splash; if (S){ if (E.state.perfil) try{ const s = E.sesion(E.plannedFor(todayISO()), todayISO()); S.fill({greet:TABS.hoy[2](), next:`Hoy · ${s.name}`}); }catch(e){} S.onDone(pildora); S.ready(); }
+  actualizaciones();
+  // Con la app ya pintada, prepara la semana que viene para que cambiar de día sea inmediato.
+  if (E.state.perfil && E.hayMenu()) setTimeout(() => { try{ E.semanaMenu(addDays(todayISO(), 7 - (new Date().getDay() + 6) % 7)); }catch(e){} }, 1500);
+}
+boot();
+/* Para las pruebas automáticas */
+window.__tf = {E, get state(){ return E.state; }, get plan(){ return E.plan; }, version:APP.version, hm, copyText, openModal, CLAVE};

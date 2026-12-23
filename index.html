@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vektra</title>
+<meta name="claude:search" content="Vektra es una app de móvil para crear un plan personal de dieta, entreno y hábitos. La persona contesta un cuestionario de unos 3 minutos y recibe su menú semanal con cantidades, entrenos guiados, lista de la compra para enviar por WhatsApp, tápers, agua, sueño y progreso. Color petróleo y mandarina, con una V en forma de flecha. También: planificador de comidas, rutina de ejercicios, registro de hábitos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061517" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EBF0EF" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vektra">
+<meta name="description" content="Tu dieta, tu entreno y tus hábitos, a tu medida. Menú con cantidades, entreno guiado y la compra lista para enviar.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<!--SPLASH-IOS-INICI-->
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/apple-splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<!--SPLASH-IOS-FI-->
+<style>
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap;src:url("fonts/archivo.woff2") format("woff2")}
+/* ===== Pantalla de carga: CSS crítico, se pinta antes que app.css ===== */
+html{background:#0C3C41}
+#splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;color:#F1F7F6;background:#0C3C41;transition:opacity .3s cubic-bezier(.2,.8,.2,1),transform .3s cubic-bezier(.2,.8,.2,1)}
+#splash.out{opacity:0;transform:scale(1.03);pointer-events:none}
+.sp-stack{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;transform:translateY(-4vh)}
+/* Primer fotograma = imagen de arranque de iOS (brazo izquierdo y nombre); después sale la flecha. */
+.logo{display:block;width:100%;height:auto;overflow:visible}
+.sp-base{fill:#EAF3F2} .sp-flecha{fill:#FF6A1F}
+#splash .logo{width:min(38vw,156px)}
+#splash .sp-flecha{clip-path:inset(100% 0 0 0);animation:sp-sale .6s cubic-bezier(.6,0,.1,1) .18s forwards}
+.sp-word{font:800 expanded 40px/1 Archivo,system-ui,sans-serif;letter-spacing:-.035em}
+.sp-hello{position:absolute;top:calc(100% + 22px);left:50%;width:max-content;max-width:90vw;text-align:center;opacity:0;transform:translateX(-50%);animation:sp-ve .4s ease .8s forwards;font:16px/1.4 Archivo,system-ui,sans-serif;color:#A5C0C1}
+.sp-hello b{display:block;font-size:18px;font-weight:600;color:#F1F7F6}
+@keyframes sp-sale{to{clip-path:inset(0)}}
+@keyframes sp-ve{to{opacity:1}}
+#splash.quick .sp-flecha{animation:none;clip-path:none} #splash.quick .sp-hello{animation:none;opacity:1} #splash.quick{transition-duration:.15s}
+@media (prefers-reduced-motion:reduce){ #splash .sp-flecha{animation:none;clip-path:none} .sp-hello{animation:none;opacity:1} #splash{transition-duration:.15s} }
+</style>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="splash" role="status" aria-label="Cargando">
+  <div class="sp-stack">
+    <svg class="logo" viewBox="110 110 840 740" aria-hidden="true"><path class="sp-base" d="M130 250H330L520 630L420 830Z"/><path class="sp-flecha" d="M420 830L700 270H560L630 130H930V490H830L660 830Z"/></svg>
+    <div class="sp-word">Vektra</div>
+    <div class="sp-hello"><b id="sp-greet">Hola</b><span id="sp-next">Tu plan, a tu medida</span></div>
+  </div>
+</div>
+<script>
+/* Pantalla de carga: mínimo 1,3 s en arranque en frío, máximo 3 s, tocar = saltar. */
+window.Splash = (() => {
+  const el = document.getElementById('splash');
+  const t0 = performance.now();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let quick = false;
+  try {
+    if (sessionStorage.getItem('vektra.splash')) quick = true; else sessionStorage.setItem('vektra.splash', '1');
+    const s = JSON.parse(localStorage.getItem('vektra.v1') || 'null');
+    if (s && s.settings && s.settings.splash === false) quick = true;
+  } catch (e) {}
+  if (quick && el) el.classList.add('quick');
+  const MIN = (reduce || quick) ? 0 : 1300, MAX = 3000;
+  let done = false; const waiters = [];
+  const hide = () => {
+    if (done || !el) return; done = true; el.classList.add('out');
+    setTimeout(() => { el.remove(); waiters.splice(0).forEach(f => { try { f(); } catch (e) {} }); }, quick ? 160 : 340);
+  };
+  if (el) el.addEventListener('click', hide);
+  setTimeout(hide, MAX);
+  return {
+    fill({ greet, next }) {
+      if (greet) document.getElementById('sp-greet').textContent = greet;
+      if (next) document.getElementById('sp-next').textContent = next;
+    },
+    ready() { setTimeout(hide, Math.max(0, MIN - (performance.now() - t0))); },
+    onDone(fn) { if (done && !document.getElementById('splash')) fn(); else waiters.push(fn); },
+    get visible() { return !done; }
+  };
+})();
+</script>
+
+<div id="app">
+<div id="demo-bar" class="demo hidden"><span><b>Ejemplo</b> · datos inventados</span><button data-action="salir-demo">Crear mi plan</button></div>
+<header id="top">
+  <div class="topbar">
+    <span class="brand"><svg class="logo" viewBox="110 110 840 740" aria-hidden="true"><path class="sp-base" d="M130 250H330L520 630L420 830Z"/><path class="sp-flecha" d="M420 830L700 270H560L630 130H930V490H830L660 830Z"/></svg>Vektra</span>
+    <span class="row">
+      <span id="storage-flag" class="pill hidden">Sin guardado</span>
+      <button class="icon gear" data-action="goto-settings" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg></button>
+    </span>
+  </div>
+  <h1 id="title" tabindex="-1">Hoy</h1>
+  <p id="subtitle" class="subtitle"></p>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs" aria-label="Secciones">
+  <span class="tab-pill" id="tab-pill" aria-hidden="true"></span>
+  <button data-tab="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span>Hoy</span></button>
+  <button data-tab="dieta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3v7M4.5 3v4.5a2 2 0 0 0 4 0V3M6.5 10v11"/><path d="M17.5 21V3c-2.5 1-3.5 3.5-3.5 7v3.5h3.5"/></svg><span>Dieta</span></button>
+  <button data-tab="entreno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M3.5 9v6M17.5 7v10M20.5 9v6M6.5 12h11"/></svg><span>Entreno</span></button>
+  <button data-tab="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendario</span></button>
+  <button data-tab="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5l5.5-5.5 4 3.5 7-7.5"/><path d="M15 8h5v5"/></svg><span>Progreso</span></button>
+</nav>
+</div>
+<div id="onb" class="onb hidden"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="update hidden" id="update" role="alert"><span>Hay una versión nueva</span><button class="primary" id="update-btn">Actualizar</button></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Opciones"></div></div>
+<div class="cook hidden" id="modo" role="dialog" aria-modal="true"></div>
+<canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+<input type="file" id="import-file" accept=".json,application/json" class="hidden" aria-label="Archivo de copia">
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
