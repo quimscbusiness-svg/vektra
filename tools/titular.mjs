@@ -14,6 +14,7 @@ export function rellena(html, t){
   const correo = t.email ? `<a href="mailto:${esc(t.email)}">${esc(t.email)}</a>` : 'la dirección del aviso legal', ok = !faltan(t).length;
   pon('TITULAR', ok ? `<ul><li><b>Titular:</b> ${esc(t.nombre)}</li><li><b>NIF:</b> ${esc(t.nif)}</li><li><b>Domicilio:</b> ${esc(t.domicilio)}</li><li><b>Correo de contacto:</b> ${correo}</li></ul>` : `<p class="banner bad" data-pendiente>${FALTA}</p>`);
   pon('EMAIL', correo);
+  const h = t.alojamiento; if (h && h.nombre) pon('ALOJAMIENTO', `<li><b>${esc(h.nombre)}</b> (${esc([h.servicio, h.pais].filter(Boolean).join(', '))}) aloja los archivos de la app. Como cualquier web, al descargarla recibe tu dirección IP y la guarda por seguridad. No recibe tus respuestas ni tu plan. ${esc(h.garantias || '')}${/^https:\/\//.test(h.privacidad || '') ? ` <a href="${esc(h.privacidad)}" rel="noopener noreferrer" target="_blank">Su política de privacidad</a>.` : ''}</li>`);
   return html;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)){
