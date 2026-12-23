@@ -1,5 +1,5 @@
 /* «Enviar a…»: a quién se manda la lista de la compra, con qué saludo y por dónde. */
-import { $, app, toast, openModal, closeModal, copyText, compartir, inFrame } from '../ui.js';
+import { $, app, toast, openModal, closeModal, copyText, compartir, puedeCompartir } from '../ui.js';
 import { ICON, esc } from '../util.js';
 import { state, save, favorito, mensaje, saludoPara, idioma, textoAlergias } from '../estado.js';
 import { enlaceWhatsApp, telefono, saludoBase } from '../motor/compra.js';
@@ -29,7 +29,7 @@ function pinta(){
     ${state.perfil.alergias.length ? `<label class="check"><input type="checkbox" id="env-alergias" ${state.envio.alergias ? 'checked' : ''}><span><b>Avisar de mis alergias</b><span class="sub">Añade al mensaje: ${esc(textoAlergias('es'))}. Quien lo reciba lo verá.</span></span></label>` : ''}
     <details><summary class="small muted">Ver el mensaje completo</summary><pre class="list" id="env-msg">${esc(msg || 'No hay nada pendiente de comprar.')}</pre></details>
     ${vacio ? '<div class="banner ok">Lo tienes todo marcado: no queda nada por comprar.</div>' : `<a class="btn wa list-btn" id="env-wa" data-action="env-enviado" href="${esc(enlaceWhatsApp(msg, c ? c.tel : ''))}" target="_blank" rel="noopener noreferrer">${ICON.wa}<span>${c ? `Enviar a ${esc(c.name)}` : 'Abrir WhatsApp'}</span></a>
-    <div class="row">${navigator.share && !inFrame ? `<button class="grow" data-action="env-share">${ICON.share} Otras apps</button>` : ''}<button class="grow" data-action="env-copiar">${ICON.copy} Copiar</button></div>`}
+    <div class="row">${puedeCompartir() ? `<button class="grow" data-action="env-share">${ICON.share} Otras apps</button>` : ''}<button class="grow" data-action="env-copiar">${ICON.copy} Copiar</button></div>`}
     <p class="small muted">El mensaje sale por WhatsApp o por la app que elijas, con sus propias condiciones. Añade solo a personas que sepan que tienes su número aquí.</p>
     <button class="ghost list-btn center" data-action="close">Cerrar</button>`);
 }

@@ -5,10 +5,13 @@ import { APP, LEGAL, CLAVE, CLAVE_DEMO, CLAVE_MODO } from './config.js';
 import { $, app, toast, haptic, openModal, closeModal, initModal, copyText, inFrame } from './ui.js';
 import { reduceMotion, todayISO, addDays, hm } from './util.js';
 import * as E from './estado.js';
-import { initModos, modoAbierto } from './modos.js';
+import { initModos, modoAbierto, cerrarModo, openEntreno } from './modos.js';
 import { initOnb, bienvenida, pedirAcuerdo, instalarApp, onbAbierto, cerrarOnb } from './onboarding.js';
-import { initLegal, lectorAbierto } from './legal.js';
+import { initLegal, lectorAbierto, cerrarLegal } from './legal.js';
 import { crearDemo } from './demo.js';
+import { almacen, nativo } from './almacen.js';
+import { publicar, recoger } from './widgets.js';
+import { abrirEnviar } from './pantallas/enviar.js';
 import * as hoy from './pantallas/hoy.js';
 import * as dieta from './pantallas/dieta.js';
 import * as entreno from './pantallas/entreno.js';
@@ -36,12 +39,12 @@ function setTab(t, animar = true){
   if (animar && app.tab !== t && document.startViewTransition && !reduceMotion()) document.startViewTransition(ir); else ir();
 }
 app.render = render; app.setTab = setTab; app.renderKeepScroll = () => { const y = scrollY; render(); scrollTo(0, y); };
-app.tema = () => { const t = E.state.settings.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+app.tema = () => { const t = E.state.settings.theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; if (nativo) nativo.tema(t); };
 
 /* ---------- Ejemplo ---------- */
-const modoDemo = si => { G.demo = si; try{ if (si) localStorage.setItem(CLAVE_MODO, 'demo'); else { localStorage.removeItem(CLAVE_MODO); localStorage.removeItem(CLAVE_DEMO); } }catch(e){} };
+const modoDemo = si => { G.demo = si; try{ if (si) almacen.setItem(CLAVE_MODO, 'demo'); else { almacen.removeItem(CLAVE_MODO); almacen.removeItem(CLAVE_DEMO); } }catch(e){} };
 app.salirDemo = volver => { if (!G.demo) return; E.save(); modoDemo(false); E.recargar(); app.tema(); if (volver) app.empezar(); };
-app.empezar = () => { if (E.state.perfil && !G.demo && !E.acuerdoHecho()){ app.tema(); pedirAcuerdo(app.empezar); } else if (E.state.perfil){ cerrarOnb(); hoy.verDia(todayISO()); app.tema(); setTab('hoy', false); } else bienvenida(); };
+app.empezar = () => { if (E.state.perfil && !G.demo && !E.acuerdoHecho()){ app.tema(); pedirAcuerdo(app.empezar); } else if (E.state.perfil){ cerrarOnb(); hoy.verDia(todayISO()); app.tema(); setTab('hoy', false); } else bienvenida(); publicar(); };
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => {
@@ -66,14 +69,42 @@ G.alFallar = () => { $('storage-flag').classList.remove('hidden'); toast('No se 
 let ultimoDia = todayISO();
 function pulso(){ if (!E.state.perfil || onbAbierto() || lectorAbierto()) return; const h = todayISO(); if (h !== ultimoDia){ const antes = ultimoDia; ultimoDia = h; if (hoy.sel === antes) hoy.verDia(h); if (!modoAbierto()) app.renderKeepScroll(); } else if (app.tab === 'hoy' && !modoAbierto()) hoy.refrescar(); }
 setInterval(pulso, 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ if (G.sucio) E.save(); } else pulso(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ if (G.sucio) E.save(); } else { toques(); pulso(); publicar(); } });
 addEventListener('pagehide', () => { if (G.sucio) E.save(); });
 addEventListener('storage', e => { if (e.key === E.claveActiva() && !G.sucio && !onbAbierto() && !modoAbierto()){ E.recargar(); app.empezar(); } });
 addEventListener('resize', pildora); document.fonts && document.fonts.ready.then(pildora);
 
+/* ---------- App instalada: widgets y botón «atrás» ---------- */
+G.trasGuardar = publicar;
+/* Pasa al estado lo que se ha tocado en los widgets y repinta sin molestar a quien esté escribiendo. */
+function toques(){
+  if (!nativo || !recoger()) return;
+  const a = document.activeElement, escribe = a && view.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox';
+  if (E.state.perfil && !onbAbierto() && !modoAbierto() && !lectorAbierto() && !escribe) app.renderKeepScroll();
+}
+const libre = () => E.state.perfil && !onbAbierto() && !modoAbierto() && !lectorAbierto();
+/* Un widget puede abrir la app en su sitio. */
+function abrir(sitio){
+  if (!sitio || !libre()) return; closeModal(); hoy.verDia(todayISO());
+  if (sitio === 'compra' || sitio === 'enviar'){ dieta.verDieta('compra'); setTab('dieta', false); if (sitio === 'enviar') abrirEnviar(E.cuidado() ? E.lunes(todayISO()) : E.semanaCompra()); }
+  else if (sitio === 'entreno'){ setTab('entreno', false); if (E.isSession(E.plannedFor(todayISO())) || E.kindOf(E.plannedFor(todayISO())) !== 'descanso') openEntreno(todayISO(), E.plannedFor(todayISO())); }
+  else setTab('hoy', false);
+}
+/* Botón «atrás» del móvil: cierra lo último que se abrió. Devuelve false cuando ya no queda nada y toca salir. */
+function atras(){
+  if (lectorAbierto()){ cerrarLegal(); return true; }
+  if ($('modal').classList.contains('open')){ closeModal(); return true; }
+  if (modoAbierto()){ cerrarModo(); return true; }
+  if (onbAbierto()){ const b = $('onb').querySelector('[data-o=cancelar],[data-o=atras],[data-o=volver]'); if (b){ b.click(); return true; } return false; }
+  if (app.tab !== 'hoy'){ setTab('hoy'); return true; }
+  if (hoy.sel !== todayISO()){ hoy.verDia(todayISO()); app.render(); return true; }
+  return false;
+}
+if (nativo) window.__vektra = {toques, abrir, atras, guardado:ok => toast(ok ? 'Archivo guardado' : 'No se ha guardado ningún archivo')};
+
 /* ---------- Actualizaciones ---------- */
 function actualizaciones(){
-  if (inFrame || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  if (inFrame || nativo || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   const habia = !!navigator.serviceWorker.controller; let ya = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !ya){ ya = true; location.reload(); } });
   navigator.serviceWorker.register('./sw.js').then(reg => {
@@ -88,7 +119,7 @@ function actualizaciones(){
    importante y para pedir que se actualice quien tenga una versión anterior a `minima`. No envía nada. */
 const numV = v => String(v).split('.').reduce((n, x) => n*1000 + (parseInt(x, 10) || 0), 0);
 async function avisoSeguridad(){
-  if (inFrame || navigator.onLine === false) return;
+  if (inFrame || nativo || navigator.onLine === false) return;
   let a; try{ const r = await fetch('./aviso.json', {cache:'no-store'}); if (!r.ok) return; a = await r.json(); }catch(e){ return; }
   if (!a || typeof a !== 'object') return;
   const vieja = /^\d+\.\d+\.\d+$/.test(a.minima || '') && numV(APP.version) < numV(a.minima), texto = typeof a.texto === 'string' ? a.texto.slice(0, 400) : '', c = $('aviso-seg');
@@ -100,6 +131,7 @@ async function avisoSeguridad(){
 
 /* ---------- Arranque ---------- */
 function boot(){
+  if (nativo) recoger();
   app.tema(); initLegal(); initModal(); initModos();
   initOnb({demo:() => { modoDemo(true); crearDemo(); app.empezar(); toast('Datos inventados: toca lo que quieras'); }, fin:() => { hoy.verDia(todayISO()); app.tema(); setTab('hoy', false); }});
   const q = new URLSearchParams(location.search);
@@ -109,6 +141,7 @@ function boot(){
   else bienvenida();
   const S = window.Splash; if (S){ if (E.state.perfil) try{ const s = E.sesion(E.plannedFor(todayISO()), todayISO()); S.fill({greet:TABS.hoy[2](), next:`Hoy · ${s.name}`}); }catch(e){} S.onDone(pildora); S.ready(); }
   actualizaciones(); setTimeout(avisoSeguridad, 1200);
+  if (nativo){ publicar(); abrir(nativo.destino()); }
   // Con la app ya pintada, prepara la semana que viene para que cambiar de día sea inmediato.
   if (E.state.perfil && E.hayMenu()) setTimeout(() => { try{ E.semanaMenu(addDays(todayISO(), 7 - (new Date().getDay() + 6) % 7)); }catch(e){} }, 1500);
 }

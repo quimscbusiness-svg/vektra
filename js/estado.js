@@ -1,8 +1,9 @@
 /* =====================================================================
    Estado de la app: guardado, plan derivado, días y resúmenes.
-   Todo vive en el móvil de la persona (localStorage). Nada sale de aquí.
+   Todo vive en el móvil de la persona (almacen.js). Nada sale de aquí.
    ===================================================================== */
 import { CLAVE, CLAVE_DEMO, CLAVE_MODO, LEGAL, PREFIJO } from './config.js';
+import { almacen, nativo } from './almacen.js';
 import { addDays, mondayOf, todayISO, weekday, daysBetween, num, pad, hm } from './util.js';
 import { normalizar, derivar, diasTemprano, completo } from './motor/plan.js';
 import { generarSemana, platosDia, huecosDe, HUECOS, ORDEN } from './motor/menu.js';
@@ -21,8 +22,8 @@ export const CATALOGO_HABITOS = [
 export const habitosPorDefecto = p => { const s = ['luz','movilidad', p.objetivo === 'habitos' ? 'verdura' : 'preparar', p.trabajo === 'sentado' ? 'pasos' : 'cafeina']; if (p.objetivo === 'perder' && !s.includes('pasos')) s.push('pasos'); return CATALOGO_HABITOS.filter(h => s.includes(h.id)); };
 
 export function estadoInicial(){
-  return {version:1, legal:null, freno:false, perfil:null, creado:null, semilla:0, days:{}, measurements:{}, overrides:{}, weeks:{}, swaps:{}, shopChecks:{}, extras:[], cookDone:{}, celebrated:null, contacts:[],
-    envio:{fav:null, saludo:{}, alergias:false}, settings:{week:null, ajuste:0, theme:'auto', splash:true, haptics:true, sonido:true, reminders:true, lastBackup:null}};
+  return {version:1, legal:null, freno:false, perfil:null, creado:null, semilla:0, days:{}, measurements:{}, overrides:{}, weeks:{}, swaps:{}, shopChecks:{}, extras:[], cookDone:{}, celebrated:null, contacts:[], toques:null,
+    envio:{fav:null, saludo:{}, alergias:false}, settings:{week:null, ajuste:0, theme:'auto', splash:true, haptics:true, sonido:true, reminders:true, lastBackup:null, wdiscreto:false, wvisto:false}};
 }
 /* Un archivo importado puede traer cualquier cosa: aquí solo pasa lo que se espera, con su tipo. */
 function limpiaFoto(f){
@@ -35,7 +36,7 @@ const obj = (v, d = {}) => v && typeof v === 'object' && !Array.isArray(v) ? v :
 export function migrate(s){
   s = obj(s); const b = estadoInicial(), solo = (base, x) => Object.fromEntries(Object.keys(base).map(k => [k, x[k] === undefined ? base[k] : x[k]])), out = {...solo(b, s), settings:solo(b.settings, obj(s.settings)), envio:solo(b.envio, obj(s.envio))};
   const l = obj(s.legal, null); out.legal = l && /^[\d.]{1,8}$/.test(l.version || '') && /^\d{4}-\d{2}-\d{2}$/.test(l.fecha || '') ? {version:l.version, fecha:l.fecha} : null; out.freno = !!s.freno; out.envio.alergias = !!out.envio.alergias; out.semilla = Number(out.semilla) >>> 0;
-  for (const k of ['splash','haptics','sonido','reminders']) out.settings[k] = !!out.settings[k];
+  for (const k of ['splash','haptics','sonido','reminders','wdiscreto','wvisto']) out.settings[k] = !!out.settings[k];
   out.perfil = s.perfil ? normalizar(s.perfil) : null; if (out.perfil && !completo(out.perfil)) out.perfil = null;
   out.days = {}; for (const [k, v] of Object.entries(obj(s.days))) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) out.days[k] = normalizeDay(v);
   for (const k of ['measurements','overrides','weeks','swaps','shopChecks','cookDone']) out[k] = obj(s[k]);
@@ -51,16 +52,17 @@ export function migrate(s){
   out.settings.ajuste = Math.max(-450, Math.min(450, Number(out.settings.ajuste) || 0));
   if (!FECHA.test(out.creado || '')) out.creado = null; if (!FECHA.test(out.settings.lastBackup || '')) out.settings.lastBackup = null; if (!['auto','light','dark'].includes(out.settings.theme)) out.settings.theme = 'auto';
   if (out.perfil && !out.creado) out.creado = Object.keys(out.days).sort()[0] || todayISO();
+  const q = obj(s.toques, null); out.toques = q && typeof q.origen === 'string' && Number.isInteger(q.n) && q.n >= 0 ? {origen:q.origen.slice(0, 40), n:q.n} : null;
   out.version = 1; return out;
 }
 
 /* ---------- Guardado ---------- */
-export const G = {ok:true, soloMemoria:false, demo:false, ultimo:null, sucio:false, alGuardar:() => {}, alFallar:() => {}};
-try { G.demo = localStorage.getItem(CLAVE_MODO) === 'demo'; } catch(e){}
+export const G = {ok:true, soloMemoria:false, demo:false, ultimo:null, sucio:false, alGuardar:() => {}, alFallar:() => {}, trasGuardar:() => {}};
+try { G.demo = almacen.getItem(CLAVE_MODO) === 'demo'; } catch(e){}
 export const claveActiva = () => G.demo ? CLAVE_DEMO : CLAVE;
 function leer(){
-  try{ localStorage.setItem(CLAVE + '.test', '1'); localStorage.removeItem(CLAVE + '.test'); const raw = localStorage.getItem(claveActiva()); return raw ? migrate(JSON.parse(raw)) : estadoInicial(); }
-  catch(e){ let hay = false; try{ hay = !!localStorage.getItem(claveActiva()); }catch(e2){} if (hay){ try{ localStorage.setItem(claveActiva() + '.dañado', localStorage.getItem(claveActiva())); }catch(e3){} } else { G.ok = false; G.soloMemoria = true; } return estadoInicial(); }
+  try{ almacen.setItem(CLAVE + '.test', '1'); almacen.removeItem(CLAVE + '.test'); const raw = almacen.getItem(claveActiva()); return raw ? migrate(JSON.parse(raw)) : estadoInicial(); }
+  catch(e){ let hay = false; try{ hay = !!almacen.getItem(claveActiva()); }catch(e2){} if (hay){ try{ almacen.setItem(claveActiva() + '.dañado', almacen.getItem(claveActiva())); }catch(e3){} } else { G.ok = false; G.soloMemoria = true; } return estadoInicial(); }
 }
 export let state = leer();
 export function ponerEstado(s){ state = migrate(s); recalcular(); return state; }
@@ -70,9 +72,9 @@ export function save(){
   clearTimeout(timer); G.sucio = false;
   if (G.soloMemoria) return false;
   try{
-    localStorage.setItem(claveActiva(), JSON.stringify(state)); G.ultimo = new Date(); G.alGuardar(`Guardado · ${pad(G.ultimo.getHours())}:${pad(G.ultimo.getMinutes())}`);
+    almacen.setItem(claveActiva(), JSON.stringify(state)); G.ultimo = new Date(); G.alGuardar(`Guardado · ${pad(G.ultimo.getHours())}:${pad(G.ultimo.getMinutes())}`);
     if (!pedido && navigator.storage && navigator.storage.persist){ pedido = true; navigator.storage.persist().catch(() => {}); }
-    return true;
+    G.trasGuardar(); return true;
   }catch(e){ G.ok = false; G.alFallar(); return false; }
 }
 export function saveSoon(){ G.sucio = true; G.alGuardar('Guardando…'); clearTimeout(timer); timer = setTimeout(save, 300); }
@@ -87,10 +89,11 @@ export const cuidado = () => !!(plan && plan.cuidado);
 /* ---------- Condiciones y permiso para los datos de salud ---------- */
 export const acuerdoHecho = () => !!state.legal && state.legal.version === LEGAL.version;
 export function guardarAcuerdo(){ state.legal = {version:LEGAL.version, fecha:todayISO()}; }
-/* Borra todo lo que la app ha guardado en este móvil, también borradores y restos. */
+/* Borra todo lo que la app ha guardado en este móvil, también borradores, restos y lo que enseñan los widgets. */
 export function borrarTodo(){
   clearTimeout(timer); G.sucio = false; G.demo = false;
   for (const s of ['localStorage','sessionStorage']) try{ const a = globalThis[s]; for (const k of Object.keys(a)) if (k.startsWith(PREFIJO)) a.removeItem(k); }catch(e){}
+  if (nativo) nativo.vaciar();
   state = estadoInicial(); recalcular();
 }
 
@@ -181,7 +184,8 @@ export function compra(mon){
   for (let d = desde; d <= addDays(mon, 6); d = addDays(d, 1)) dias.push(menuDia(d));
   return {...listaCompra(dias, plan.P, idioma()), desde, hasta:addDays(mon, 6)};
 }
-export const semanaCompra = () => { const hoy = todayISO(), mon = mondayOf(hoy); return daysBetween(hoy, addDays(mon, 6)) < 3 ? addDays(mon, 7) : mon; };
+export const lunes = mondayOf;
+export const semanaCompra = (hoy = todayISO()) => { const mon = mondayOf(hoy); return daysBetween(hoy, addDays(mon, 6)) < 3 ? addDays(mon, 7) : mon; };
 export const tachado = (mon, id) => !!(state.shopChecks[mon] && state.shopChecks[mon][id]);
 export const favorito = () => state.contacts.find(c => c.id === state.envio.fav) || null;
 export const saludoPara = c => { const l = idioma(), t = state.envio.saludo[l]; return t ? t.replace('{nombre}', c ? c.name : '').replace(/ +([,.!])/g, '$1').replace(/, *([.!])/g, '$1') : saludoBase(l, c ? c.name : ''); };

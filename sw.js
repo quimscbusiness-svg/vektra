@@ -1,7 +1,7 @@
 // Vektra · service worker. Al publicar código nuevo, sube VERSION.
 const VERSION = '1.0.0', PREFIJO = 'vektra-', CACHE = PREFIJO + VERSION;
 const PRECACHE = ['./', './index.html', './legal.html', './css/app.css', './manifest.webmanifest',
-  './js/app.js', './js/splash.js', './js/legal.js', './js/cifrado.js', './js/config.js', './js/util.js', './js/ui.js', './js/estado.js', './js/modos.js', './js/onboarding.js', './js/demo.js',
+  './js/app.js', './js/splash.js', './js/legal.js', './js/cifrado.js', './js/almacen.js', './js/widgets.js', './js/config.js', './js/util.js', './js/ui.js', './js/estado.js', './js/modos.js', './js/onboarding.js', './js/demo.js',
   './js/pantallas/hoy.js', './js/pantallas/dieta.js', './js/pantallas/entreno.js', './js/pantallas/calendario.js', './js/pantallas/progreso.js', './js/pantallas/ajustes.js', './js/pantallas/enviar.js',
   './js/motor/nutricion.js', './js/motor/menu.js', './js/motor/compra.js', './js/motor/entreno.js', './js/motor/plan.js', './js/datos/alimentos.js', './js/datos/recetas.js', './js/datos/ejercicios.js',
   './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon-32.png',

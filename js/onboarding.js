@@ -4,6 +4,7 @@
    ===================================================================== */
 import { APP, CLAVE_BORRADOR, LEGAL } from './config.js';
 import { enlaceLegal } from './legal.js';
+import { almacen } from './almacen.js';
 import { $, app, toast, haptic, openModal, inFrame, esIOS, instalada } from './ui.js';
 import { ICON, LOGO, TIPO, DAY_NAMES, WEEK_ORDER, esc, fmt, num, todayISO, addDays, mondayOf, parse, weekday, hm } from './util.js';
 import { state, plan, crearPerfil, CATALOGO_HABITOS, habitosPorDefecto, menuDia, sesion, plannedFor, hayMenu, compra, semanaCompra, HUECOS, ORDEN, guardarAcuerdo, save, G } from './estado.js';
@@ -78,10 +79,10 @@ const visibles = () => PASOS.filter(p => !p.si || p.si(D));
 
 /* ---------- Borrador ---------- */
 const nuevo = () => ({...PERFIL_BASE, lesiones:[], dias:[], material:[], alergias:[], noGusta:[], habitos:[], horas:{}, _mayor:false, _salud:false, _cui:'', _quien:'', _cn:'', _ct:'', _hab:false});
-const guarda = () => { if (!edicion) try{ localStorage.setItem(CLAVE_BORRADOR, JSON.stringify({D, i, legal:LEGAL.version, t:Date.now()})); }catch(e){} };
+const guarda = () => { if (!edicion) try{ almacen.setItem(CLAVE_BORRADOR, JSON.stringify({D, i, legal:LEGAL.version, t:Date.now()})); }catch(e){} };
 const DIAS_BORRADOR = 7; // unas respuestas a medias no se quedan para siempre
-const limpia = () => { try{ localStorage.removeItem(CLAVE_BORRADOR); }catch(e){} };
-const lee = () => { try{ const x = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null'); if (!x || !x.D) return null; if (x.legal !== LEGAL.version || !(Date.now() - x.t < DIAS_BORRADOR*864e5)){ limpia(); return null; } return x; }catch(e){ return null; } };
+const limpia = () => { try{ almacen.removeItem(CLAVE_BORRADOR); }catch(e){} };
+const lee = () => { try{ const x = JSON.parse(almacen.getItem(CLAVE_BORRADOR) || 'null'); if (!x || !x.D) return null; if (x.legal !== LEGAL.version || !(Date.now() - x.t < DIAS_BORRADOR*864e5)){ limpia(); return null; } return x; }catch(e){ return null; } };
 
 /* ---------- Pantallas ---------- */
 function mostrar(html){ const el = caja(); el.innerHTML = html; el.classList.remove('hidden'); $('app').classList.add('hidden'); document.body.classList.add('con-onb'); const c = el.querySelector('.onb-b'); if (c) c.scrollTop = 0; const h = el.querySelector('h1'); if (h){ h.tabIndex = -1; h.focus({preventScroll:true}); } }

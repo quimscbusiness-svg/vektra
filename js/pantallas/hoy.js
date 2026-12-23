@@ -6,6 +6,7 @@ import { openCook, openEntreno, avisoCocina } from '../modos.js';
 import { botonEnviar } from './enviar.js';
 import { macroCard, timeline } from './dieta.js';
 import { tarjetaSesion } from './entreno.js';
+import { nativo } from '../almacen.js';
 
 export let sel = todayISO();
 export const verDia = d => { sel = d; };
@@ -75,6 +76,7 @@ export function renderHoy(){
     ${s.kind === 'descanso' ? '' : `<label class="check"><input type="checkbox" data-f="training.completed" ${day.training.completed ? 'checked' : ''}><span><b>Entreno completado</b>${day.training.completed && day.training.duration ? `<span class="sub">${day.training.duration} min${day.training.rpe ? ` · ${{facil:'fácil', bien:'bien', duro:'duro'}[day.training.rpe]}` : ''}</span>` : '<span class="sub">Se marca solo al terminar el modo entreno</span>'}</span></label>`}
   </section>
   ${d === hoy ? tarjetaNoche(d) + tarjetaCompra(d) : ''}
+  ${nativo && d === hoy && !G.demo && !state.settings.wvisto ? `<section class="card" style="--c:var(--accent)"><h2><span class="tag"></span>Apunta sin abrir la app</h2><p class="small muted">Pon un widget en tu pantalla de inicio: el agua, las comidas o el entreno, con un toque.</p><div class="row"><button class="primary grow" data-action="ver-widgets">Ver los widgets</button><button data-action="widgets-no">Ahora no</button></div></section>` : ''}
   ${req.m.length ? `<div class="card" style="--c:var(--amber)"><h2><span class="tag"></span>Comidas</h2>${req.m.map(h => { const p = platos[h], c = p ? catOf(p)[0] : '--amber'; return `<label class="check" style="--c:var(${c})"><input type="checkbox" data-f="meals.${h}" ${day.meals[h] ? 'checked' : ''}><span><b>${HUECOS[h]}</b> <span class="muted small">${hm(plan.horas[h])}</span><span class="sub">${p ? esc(p.name) : cuidado() ? 'Come tranquilo, sin contar' : 'Sin menú guardado'}</span></span></label>`; }).join('')}</div>` : ''}
   <div class="card" style="--c:var(--teal)"><h2><span class="tag"></span>Agua y hábitos</h2>${agua(d, day)}${habitos.map(h => `<label class="check"><input type="checkbox" data-f="habits.${esc(h.id)}" ${day.habits[h.id] ? 'checked' : ''}><span><b>${esc(h.t)}</b><span class="sub">${esc(h.s)}</span></span></label>`).join('')}<button class="ghost small" data-action="editar-paso" data-paso="habitos">${ICON.edit} Cambiar hábitos</button></div>
   <div class="card" style="--c:var(--blue)"><div class="row between"><h2><span class="tag"></span>Sueño</h2><button class="ghost small" data-action="sleep-target">Usar ${hm(plan.horas.dormir)}–${hm(plan.horas.despertar)}</button></div>
@@ -124,6 +126,8 @@ export const acciones = {
   'sleep-target':() => { const day = ensureDay(sel), f = m => { const [h, x] = hm(m).split(':'); return `${h.padStart(2, '0')}:${x}`; }; day.sleep.bed = f(plan.horas.dormir); day.sleep.wake = f(plan.horas.despertar); day.sleep.hours = sleepHours(day.sleep.bed, day.sleep.wake); actuado = true; saveSoon(); app.renderKeepScroll(); },
   empezar:el => openEntreno(el.dataset.d || sel, el.dataset.id || plannedFor(el.dataset.d || sel)),
   cocinar:el => { const {d, h} = el.dataset, p = menuDia(d).platos[h]; if (p) openCook(p.name, p.pasos, `c:${d}:${h}:${p.rid}`, {raciones:1, aviso:avisoCocina(p.items.map(i => i.id))}); },
+  'ver-widgets':() => { state.settings.wvisto = true; save(); app.setTab('ajustes'); const c = $('card-widgets'); if (c) c.scrollIntoView({block:'start'}); },
+  'widgets-no':() => { state.settings.wvisto = true; save(); app.renderKeepScroll(); toast('Los tienes en Ajustes → Widgets'); },
   'suave-hoy':() => { state.overrides[sel] = 'paseo'; ensureDay(sel).training.type = 'paseo'; save(); app.renderKeepScroll(); toast('Hoy, paseo'); }
 };
 export { min1, DAY_NAMES, mondayOf, G };

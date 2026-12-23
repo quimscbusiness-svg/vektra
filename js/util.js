@@ -32,6 +32,10 @@ export function weekRange(mon){
 
 export const svg = (body, extra='') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${body}</svg>`;
 export const ICON = {
+  wdia: '<svg viewBox="0 0 221 170" fill="currentColor" aria-hidden="true"><path d="M0 170L74.5 21H53.5L64 0H109V54H94L36 170Z"/><path d="M56 170L130.5 21H109.500L120 0H165V54H150L92 170Z" opacity=".7"/><path d="M112 170L186.5 21H165.500L176 0H221V54H206L148 170Z" opacity=".45"/></svg>',
+  wagua: svg('<path d="M12 3.500c3.500 4 6 7 6 10.300a6 6 0 0 1-12 0C6 10.500 8.500 7.500 12 3.500z"/><path d="M9 14.500a3 3 0 0 0 2.500 2.700"/>'), wcomidas: svg('<path d="M6 3.500v6a2.500 2.500 0 0 0 5 0v-6M8.500 3.500v17M17 20.500v-7h-2.500V8c0-2.500 1-4 2.500-4.500z"/>'),
+  whabitos: svg('<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><path d="M8 12.300l2.700 2.700 5.300-5.700"/>'), wentreno: svg('<path d="M6.5 7v10M3.5 9v6M17.5 7v10M20.5 9v6M6.5 12h11"/>'),
+  wsueno: svg('<path d="M20 14.500A8 8 0 1 1 9.5 4a6.500 6.500 0 0 0 10.500 10.500z"/>'), wcompra: svg('<path d="M4 9h16l-1.500 9.500a1.800 1.800 0 0 1-1.800 1.500H7.300a1.800 1.800 0 0 1-1.800-1.500z"/><path d="M8.500 9l2-5M15.500 9l-2-5M10 13v3.500M14 13v3.500"/>'),
   l: svg('<path d="M15 5l-7 7 7 7"/>', 'stroke-width="2.4"'), r: svg('<path d="M9 5l7 7-7 7"/>', 'stroke-width="2.4"'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   bolt: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2L4 13.5h6.5L9.5 22 20 9.5h-6.5z"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',

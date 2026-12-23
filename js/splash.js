@@ -6,7 +6,7 @@ window.Splash = (() => {
   let quick = false;
   try {
     if (sessionStorage.getItem('vektra.splash')) quick = true; else sessionStorage.setItem('vektra.splash', '1');
-    const s = JSON.parse(localStorage.getItem('vektra.v1') || 'null');
+    const s = JSON.parse((window.VektraNativo ? window.VektraNativo.leer('vektra.v1') : localStorage.getItem('vektra.v1')) || 'null');
     if (s && s.settings && s.settings.splash === false) quick = true;
   } catch (e) {}
   if (quick && el) el.classList.add('quick');

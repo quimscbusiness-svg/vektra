@@ -1,6 +1,7 @@
 /* Piezas comunes de la interfaz: avisos, hojas, vibración, sonido, compartir y descargar. */
 import { esc } from './util.js';
 import { state } from './estado.js';
+import { nativo } from './almacen.js';
 
 export const $ = id => document.getElementById(id);
 /* app.js rellena esto al arrancar; así las pantallas no dependen unas de otras. */
@@ -12,7 +13,7 @@ export function toast(msg, accion){
   t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), accion ? 5000 : 2200);
 }
 export const quitaToast = () => $('toast').classList.remove('show');
-export function haptic(p){ if (state.settings.haptics && navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
+export function haptic(p){ if (state.settings.haptics && nativo) nativo.vibrar(Array.isArray(p) ? Math.max(...p) : p); else if (state.settings.haptics && navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
 
 let volver = null;
 export function openModal(html){ const sh = $('sheet'); if (!$('modal').classList.contains('open')) { volver = document.activeElement; quitaToast(); } sh.innerHTML = html; sh.style.transform = ''; sh.scrollTop = 0; $('modal').classList.add('open'); const h = sh.querySelector('h2'); if (h){ h.tabIndex = -1; h.focus({preventScroll:true}); } }
@@ -34,27 +35,30 @@ export function beep(veces = 1, f = 880){
   try{ prepararSonido(); for (let i = 0; i < veces; i++){ const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i*.4; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .28); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .3); } }catch(e){}
 }
 async function pide(){ try{ if (quiere && 'wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); }catch(e){} }
-export function pantallaEncendida(si){ quiere = si; if (si) pide(); else { try{ lock && lock.release(); }catch(e){} lock = null; } }
+export function pantallaEncendida(si){ if (nativo){ nativo.encendida(!!si); return; } quiere = si; if (si) pide(); else { try{ lock && lock.release(); }catch(e){} lock = null; } }
 document.addEventListener('visibilitychange', () => { if (quiere && document.visibilityState === 'visible') pide(); });
 
 /* ---------- Compartir, copiar y descargar ---------- */
 export const inFrame = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
 export const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-export const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+/* ¿Se puede ofrecer «Otras apps»? */
+export const puedeCompartir = () => !!nativo || (!!navigator.share && !inFrame);
+export const instalada = () => !!nativo || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 export function showText(titulo, text, ayuda = 'Aquí no se puede guardar directamente. Copia el texto y pégalo donde quieras (por ejemplo, en Notas).'){
   openModal(`<h2>${esc(titulo)}</h2><p class="small muted">${esc(ayuda)}</p><textarea id="copy-text" class="alto" readonly>${esc(text)}</textarea>
     <button class="primary list-btn center" data-action="copy-text">Copiar</button><button class="list-btn ghost center" data-action="close">Cerrar</button>`);
 }
-export function copyText(text, label = 'Copiado'){ const mal = () => showText('Copiar texto', text); try{ navigator.clipboard.writeText(text).then(() => toast(label), mal); }catch(e){ mal(); } }
+export function copyText(text, label = 'Copiado'){ if (nativo){ nativo.copiar(text); toast(label); return; } const mal = () => showText('Copiar texto', text); try{ navigator.clipboard.writeText(text).then(() => toast(label), mal); }catch(e){ mal(); } }
 export function deliver(filename, text, mime){
+  if (nativo){ nativo.guardarArchivo(filename, mime.split(';')[0], text); return; } // el móvil pregunta dónde guardarlo; al terminar avisa con __vektra.guardado
   if (inFrame){ showText(filename, text); return; }
   const blob = new Blob([text], {type:mime});
   const baja = () => { try{ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Archivo guardado'); }catch(e){ showText(filename, text); } };
   try{ const file = new File([blob], filename, {type:mime}); if (esMovil && navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:filename}).catch(err => { if (err && err.name !== 'AbortError') baja(); }); return; } }catch(e){}
   baja();
 }
-export function compartir({title, text, url}, alternativa){ if (navigator.share && !inFrame){ navigator.share({title, text, url}).catch(err => { if (err && err.name !== 'AbortError') alternativa(); }); } else alternativa(); }
+export function compartir({title, text, url}, alternativa){ if (nativo) nativo.compartir(title || '', [text, url].filter(Boolean).join('\n')); else if (navigator.share && !inFrame){ navigator.share({title, text, url}).catch(err => { if (err && err.name !== 'AbortError') alternativa(); }); } else alternativa(); }
 
 /* ---------- Confeti ---------- */
 export function confeti(){

@@ -592,3 +592,13 @@ li .ojo{display:block;font-size:13px}
 .legal th,.legal td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}
 body.legal{padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
 @media print{ .lector-t{display:none} }
+
+/* ---------- Widgets (Ajustes) ---------- */
+.wlista{display:flex;flex-direction:column;margin:10px 0}
+.wfila{display:flex;align-items:center;gap:12px;padding:10px 0}
+.wfila+.wfila{border-top:1px solid var(--line)}
+.wfila b,.wfila small{display:block} .wfila small{color:var(--muted);font-size:13px;line-height:1.35}
+.wfila button{flex:none}
+.wmini{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--card2);color:var(--c,var(--accent))}
+.wmini svg{width:22px;height:22px}
+.wmini[data-w=agua],.wmini[data-w=habitos]{--c:var(--teal)} .wmini[data-w=comidas]{--c:var(--amber-t)} .wmini[data-w=entreno],.wmini[data-w=sueno]{--c:var(--blue)} .wmini[data-w=compra]{--c:var(--wa)}

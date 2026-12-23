@@ -15,6 +15,7 @@ const caja = () => $('modo');
 function abrir(html, etiqueta){ const el = caja(); if (el.classList.contains('hidden')) quitaToast(); el.innerHTML = html; el.setAttribute('aria-label', etiqueta); el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('app').inert = true; prepararSonido(); pantallaEncendida(true); }
 function cerrar(){ if (!modo) return; clearInterval(modo.tick); Object.values(modo.timers || {}).forEach(t => clearInterval(t.again)); modo = null; const el = caja(); el.classList.add('hidden'); el.innerHTML = ''; document.body.style.overflow = ''; $('app').inert = false; pantallaEncendida(false); app.renderKeepScroll(); }
 export const modoAbierto = () => !!modo;
+export const cerrarModo = () => cerrar();
 
 /* ================= Cocina ================= */
 /* Seguridad en la cocina según lo que lleve el plato (criterios generales de las agencias de seguridad alimentaria). */

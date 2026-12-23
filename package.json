@@ -7,7 +7,7 @@
   "scripts": {
     "serve": "http-server -p 4174 -c-1 -s .",
     "icons": "node tools/make-icons.mjs . && node tools/make-splash.mjs",
-    "test:motor": "node --test tests/motor.test.mjs",
+    "test:motor": "node --test tests/motor.test.mjs tests/widgets.test.mjs",
     "test:app": "playwright test",
     "test": "npm run test:motor && npm run test:app",
     "listo": "node tools/listo.mjs",
