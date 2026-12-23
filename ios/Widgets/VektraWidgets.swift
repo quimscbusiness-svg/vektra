@@ -85,10 +85,10 @@ struct VSueno: View { let m: Momento
   private let caras = ["fatal", "mal", "normal", "bien", "genial"]
   var body: some View { Marco(m: m, sitio: "hoy") { r, d in let e = Nucleo.sueno(r, m.hoy, m.minuto), s = e == .hecho ? d.sueno : r.dias?[Nucleo.diaCama(m.hoy, m.minuto)]?.sueno ?? d.sueno; VStack(alignment: .leading, spacing: 4) { Cabeza(icono: "moon.fill", t: "Sueño", color: .azul); Spacer(minLength: 0)
     switch e {
-    case .durmiendo: textos("En la cama desde las \(s.bed)", "Al despertar, un toque y listo"); Button("Me levanto", intent: Apunta(Toque("levanto"))).buttonStyle(Boton())
+    case .durmiendo: textos("En cama: \(s.bed)", "Toca al despertar"); Button("Me levanto", intent: Apunta(Toque("levanto"))).buttonStyle(Boton())
     case .acostarse: textos("Buenas noches", "Tu hora: \(Nucleo.hm(r.cama ?? 1380))"); Button("Me acuesto", intent: Apunta(Toque("acuesto"))).buttonStyle(Boton())
-    case .levantarse: textos("Buenos días", "Apunta a qué hora te levantas"); Button("Me levanto", intent: Apunta(Toque("levanto"))).buttonStyle(Boton())
-    case .hecho: if let h = s.h { textos(Nucleo.duracion(h), "\(s.bed) – \(s.wake)") } else { textos("En pie a las \(s.wake)", "Falta a qué hora te acostaste") }
+    case .levantarse: textos("Buenos días", "Toca al levantarte"); Button("Me levanto", intent: Apunta(Toque("levanto"))).buttonStyle(Boton())
+    case .hecho: if let h = s.h { textos(Nucleo.duracion(h), "\(s.bed) – \(s.wake)") } else { textos("En pie: \(s.wake)", "Falta cuándo te acostaste") }
       HStack(spacing: 2) { ForEach(1..<6) { q in Button(intent: Apunta(Toque("calidad", q: q))) { Text("\(q)").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 34).foregroundStyle(s.q == q ? Color.sobre : Color.texto).background(s.q == q ? Color.azul : Color.fondo2, in: RoundedRectangle(cornerRadius: 9)) }.buttonStyle(.plain).accessibilityLabel("He dormido \(caras[q-1])") } }
     } }.frame(maxWidth: .infinity, alignment: .leading) } }
   private func textos(_ a: String, _ b: String) -> some View { VStack(alignment: .leading, spacing: 1) { Text(a).font(.headline).foregroundStyle(Color.texto).lineLimit(2).minimumScaleFactor(0.8); Text(b).font(.caption).foregroundStyle(Color.suave).lineLimit(2) } } }

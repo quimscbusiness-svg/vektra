@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.text.DecimalFormat;
@@ -33,8 +34,8 @@ final class Pintor {
     if (dia == null) return vacio();
     int ancho = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 200), alto = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 200);
     switch (t){
-      case DIA: return dia(id, alto); case AGUA: return agua(alto); case COMIDAS: return comidas(ancho, alto); case HABITOS: return habitos(id);
-      case ENTRENO: return entreno(); case SUENO: return sueno(); default: return compra(id);
+      case DIA: return dia(id, ancho, alto); case AGUA: return agua(ancho, alto); case COMIDAS: return comidas(ancho, alto); case HABITOS: return habitos(id);
+      case ENTRENO: return entreno(ancho); case SUENO: return sueno(); default: return compra(id);
     }
   }
   private RemoteViews capa(int l){ return new RemoteViews(c.getPackageName(), l); }
@@ -46,11 +47,11 @@ final class Pintor {
   }
 
   /* ---------- Mi día ---------- */
-  private RemoteViews dia(int id, int alto){
+  private RemoteViews dia(int id, int ancho, int alto){
     RemoteViews v = capa(R.layout.w_dia); Nucleo.Progreso p = Nucleo.progreso(dia); boolean baja = dia.optBoolean("baja");
     v.setImageViewBitmap(R.id.flechas, flechas(p)); v.setTextViewText(R.id.numero, baja ? c.getString(R.string.baja) : p.pct() + " %"); v.setTextViewText(R.id.detalle, baja ? c.getString(R.string.baja_s) : c.getString(R.string.de, p.hechas(), p.total()));
     v.setTextViewText(R.id.litros, litros(ml())); v.setOnClickPendingIntent(R.id.vaso, toca(vasos(1))); v.setContentDescription(R.id.vaso, c.getString(R.string.mas_vaso_d, litros(ml())));
-    v.setOnClickPendingIntent(R.id.cabecera, abre("hoy")); v.setViewVisibility(R.id.lista, alto < 130 ? View.GONE : View.VISIBLE); lista(v, id, "dia"); return v;
+    v.setOnClickPendingIntent(R.id.cabecera, abre("hoy")); if (ancho < 250) v.setViewVisibility(R.id.flechas, View.GONE); if (alto < 130) v.setViewVisibility(R.id.cuerpo, View.GONE); else lista(v, id, "dia"); return v;
   }
   /** Las tres flechas de la app: se llenan de abajo arriba. */
   private Bitmap flechas(Nucleo.Progreso p){
@@ -66,8 +67,11 @@ final class Pintor {
   /* ---------- Agua ---------- */
   private int ml(){ return Nucleo.objeto(dia, "agua").optInt("ml"); }
   private int meta(){ return Nucleo.objeto(dia, "agua").optInt("meta", 2000); }
-  private RemoteViews agua(int alto){
-    RemoteViews v = capa(alto < 105 ? R.layout.w_agua_fila : R.layout.w_agua); int ml = ml(), meta = meta();
+  private RemoteViews agua(int ancho, int alto){
+    boolean fila = alto < 105; RemoteViews v = capa(fila ? R.layout.w_agua_fila : R.layout.w_agua); int ml = ml(), meta = meta();
+    // al encogerlo se queda lo importante: cuánto llevas y el botón de sumar
+    if (fila ? alto < 80 : alto < 165){ v.setViewVisibility(R.id.detalle, View.GONE); v.setTextViewTextSize(R.id.numero, TypedValue.COMPLEX_UNIT_SP, fila ? (ancho < 160 ? 18 : 22) : 26); if (fila) v.setViewVisibility(R.id.barra, View.GONE); }
+    if (ancho < (fila ? 220 : 140)) v.setViewVisibility(R.id.menos, View.GONE); if (fila && ancho < 160) v.setTextViewText(R.id.mas, "+");
     v.setTextViewText(R.id.numero, litros(ml)); v.setTextViewText(R.id.detalle, ml >= meta - 125 ? c.getString(R.string.agua_ok) : c.getString(R.string.agua_de, litros(meta))); v.setProgressBar(R.id.barra, meta, Math.min(meta, ml), false);
     v.setOnClickPendingIntent(R.id.mas, toca(vasos(1))); v.setOnClickPendingIntent(R.id.menos, toca(vasos(-1))); v.setContentDescription(R.id.mas, c.getString(R.string.mas_vaso_d, litros(ml))); v.setBoolean(R.id.menos, "setEnabled", ml > 0);
     v.setOnClickPendingIntent(android.R.id.background, abre("hoy")); return v;
@@ -83,6 +87,7 @@ final class Pintor {
       v.setTextViewText(R.id.cuando, t + " · " + cuando); v.setTextViewText(R.id.nombre, n.isEmpty() ? c.getString(r.optBoolean("cuidado") ? R.string.come_tranquilo : R.string.toca, t.toLowerCase(Locale.ROOT)) : n);
       v.setViewVisibility(R.id.hecho, s.manana ? View.GONE : View.VISIBLE); if (!s.manana){ v.setOnClickPendingIntent(R.id.hecho, toca(casilla("comida", s.c.optString("h"), true))); v.setContentDescription(R.id.hecho, c.getString(R.string.marcar_d, t)); }
     }
+    if (alto < 80){ int q = Math.round(6*c.getResources().getDisplayMetrics().density); v.setViewPadding(android.R.id.background, 2*q, q, 2*q, q); v.setInt(R.id.nombre, "setMaxLines", 1); }
     v.removeAllViews(R.id.fichas); v.setViewVisibility(R.id.fichas, bajo ? View.GONE : View.VISIBLE);
     if (!bajo) for (JSONObject x : Nucleo.objetos(dia, "comidas")){
       boolean on = x.optBoolean("on"); String t = x.optString("t"); RemoteViews f = capa(R.layout.w_ficha); f.setImageViewResource(R.id.marca, on ? R.drawable.marca_ambar : R.drawable.marca_no); f.setTextViewText(R.id.titulo, ancho < 220 ? t.substring(0, Math.min(3, t.length())) : t);
@@ -110,12 +115,13 @@ final class Pintor {
   }
 
   /* ---------- Entreno ---------- */
-  private RemoteViews entreno(){
+  /** En el tamaño pequeño solo cabe un botón: «Hecho». Tocar lo demás abre la sesión. */
+  private RemoteViews entreno(int ancho){
     RemoteViews v = capa(R.layout.w_entreno); JSONObject e = Nucleo.objeto(dia, "entreno"); String tipo = e.optString("tipo"); boolean descanso = tipo.equals("descanso"), on = e.optBoolean("on"); int min = e.optInt("min");
     v.setImageViewResource(R.id.icono, icono(tipo)); v.setTextViewText(R.id.cuando, descanso ? c.getString(R.string.hoy) : on ? c.getString(R.string.entreno_ok) : min > 0 ? c.getString(R.string.entreno_min, min, hm(e.optInt("m"))) : hm(e.optInt("m")));
     v.setTextViewText(R.id.nombre, e.optString("t")); String s = descanso ? c.getString(R.string.descanso_s) : e.optString("s"); v.setTextViewText(R.id.detalle, s); v.setViewVisibility(R.id.detalle, s.isEmpty() ? View.GONE : View.VISIBLE);
-    v.setViewVisibility(R.id.botones, descanso ? View.GONE : View.VISIBLE); v.setOnClickPendingIntent(R.id.empezar, abre("entreno")); v.setViewVisibility(R.id.empezar, on ? View.GONE : View.VISIBLE);
-    v.setTextViewText(R.id.hecho, c.getString(on ? R.string.desmarcar : R.string.hecho)); v.setOnClickPendingIntent(R.id.hecho, toca(toque("entreno").con("v", !on).j)); v.setOnClickPendingIntent(android.R.id.background, abre("hoy")); return v;
+    v.setViewVisibility(R.id.botones, descanso ? View.GONE : View.VISIBLE); v.setOnClickPendingIntent(R.id.empezar, abre("entreno")); boolean cabe = ancho >= 230; v.setViewVisibility(R.id.empezar, on || !cabe ? View.GONE : View.VISIBLE); if (!on && !cabe){ v.setInt(R.id.hecho, "setBackgroundResource", R.drawable.boton); v.setTextColor(R.id.hecho, c.getColor(R.color.sobre_acento)); }
+    v.setTextViewText(R.id.hecho, c.getString(on ? R.string.desmarcar : R.string.hecho)); v.setOnClickPendingIntent(R.id.hecho, toca(toque("entreno").con("v", !on).j)); v.setOnClickPendingIntent(android.R.id.background, abre(on || descanso ? "hoy" : "entreno")); return v;
   }
   static int icono(String tipo){ switch (tipo){ case "fuerza": return R.drawable.i_fuerza; case "cardio": return R.drawable.i_cardio; case "movilidad": return R.drawable.i_movilidad; case "paseo": return R.drawable.i_paseo; case "descanso": return R.drawable.i_sueno; default: return R.drawable.i_fuerza; } }
 

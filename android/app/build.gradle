@@ -31,7 +31,7 @@ android {
     testInstrumentationRunner 'app.vektra.plan.Pruebas'
     resourceConfigurations += ['es']
   }
-  signingConfigs { if (firma.archivo) publicar { storeFile file(firma.archivo); storePassword firma.clave; keyAlias firma.alias; keyPassword firma.clave } }
+  signingConfigs { if (firma.archivo) publicar { storeFile file(firma.archivo); storePassword firma.clave; keyAlias firma.alias; keyPassword firma.clave; enableV3Signing true } }
   buildTypes {
     release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'reglas.pro'; signingConfig firma.archivo ? signingConfigs.publicar : null }
     debug { applicationIdSuffix '.pruebas' }
