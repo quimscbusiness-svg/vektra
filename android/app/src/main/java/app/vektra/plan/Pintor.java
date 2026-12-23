@@ -38,6 +38,8 @@ final class Pintor {
       case ENTRENO: return entreno(ancho); case SUENO: return sueno(); default: return compra(id);
     }
   }
+  // El móvil recicla lo que ya estaba pintado: todo lo que cambia hay que decirlo siempre, también cuando vuelve a lo normal.
+  private static void ve(RemoteViews v, int id, boolean si){ v.setViewVisibility(id, si ? View.VISIBLE : View.GONE); }
   private RemoteViews capa(int l){ return new RemoteViews(c.getPackageName(), l); }
 
   /* ---------- Sin nada que enseñar ---------- */
@@ -51,7 +53,7 @@ final class Pintor {
     RemoteViews v = capa(R.layout.w_dia); Nucleo.Progreso p = Nucleo.progreso(dia); boolean baja = dia.optBoolean("baja");
     v.setImageViewBitmap(R.id.flechas, flechas(p)); v.setTextViewText(R.id.numero, baja ? c.getString(R.string.baja) : p.pct() + " %"); v.setTextViewText(R.id.detalle, baja ? c.getString(R.string.baja_s) : c.getString(R.string.de, p.hechas(), p.total()));
     v.setTextViewText(R.id.litros, litros(ml())); v.setOnClickPendingIntent(R.id.vaso, toca(vasos(1))); v.setContentDescription(R.id.vaso, c.getString(R.string.mas_vaso_d, litros(ml())));
-    v.setOnClickPendingIntent(R.id.cabecera, abre("hoy")); if (ancho < 250) v.setViewVisibility(R.id.flechas, View.GONE); if (alto < 130) v.setViewVisibility(R.id.cuerpo, View.GONE); else lista(v, id, "dia"); return v;
+    v.setOnClickPendingIntent(R.id.cabecera, abre("hoy")); ve(v, R.id.flechas, ancho >= 250); ve(v, R.id.cuerpo, alto >= 130); lista(v, id, "dia"); return v;
   }
   /** Las tres flechas de la app: se llenan de abajo arriba. */
   private Bitmap flechas(Nucleo.Progreso p){
@@ -70,8 +72,8 @@ final class Pintor {
   private RemoteViews agua(int ancho, int alto){
     boolean fila = alto < 105; RemoteViews v = capa(fila ? R.layout.w_agua_fila : R.layout.w_agua); int ml = ml(), meta = meta();
     // al encogerlo se queda lo importante: cuánto llevas y el botón de sumar
-    if (fila ? alto < 80 : alto < 165){ v.setViewVisibility(R.id.detalle, View.GONE); v.setTextViewTextSize(R.id.numero, TypedValue.COMPLEX_UNIT_SP, fila ? (ancho < 160 ? 18 : 22) : 26); if (fila) v.setViewVisibility(R.id.barra, View.GONE); }
-    if (ancho < (fila ? 220 : 140)) v.setViewVisibility(R.id.menos, View.GONE); if (fila && ancho < 160) v.setTextViewText(R.id.mas, "+");
+    boolean justo = fila ? alto < 80 : alto < 165; ve(v, R.id.detalle, !justo); ve(v, R.id.barra, !(fila && justo)); v.setTextViewTextSize(R.id.numero, TypedValue.COMPLEX_UNIT_SP, !justo ? 30 : !fila ? 26 : ancho < 160 ? 18 : 22);
+    ve(v, R.id.menos, ancho >= (fila ? 220 : 140)); v.setTextViewText(R.id.mas, fila && ancho < 160 ? "+" : c.getString(R.string.mas_vaso));
     v.setTextViewText(R.id.numero, litros(ml)); v.setTextViewText(R.id.detalle, ml >= meta - 125 ? c.getString(R.string.agua_ok) : c.getString(R.string.agua_de, litros(meta))); v.setProgressBar(R.id.barra, meta, Math.min(meta, ml), false);
     v.setOnClickPendingIntent(R.id.mas, toca(vasos(1))); v.setOnClickPendingIntent(R.id.menos, toca(vasos(-1))); v.setContentDescription(R.id.mas, c.getString(R.string.mas_vaso_d, litros(ml))); v.setBoolean(R.id.menos, "setEnabled", ml > 0);
     v.setOnClickPendingIntent(android.R.id.background, abre("hoy")); return v;
@@ -87,7 +89,7 @@ final class Pintor {
       v.setTextViewText(R.id.cuando, t + " · " + cuando); v.setTextViewText(R.id.nombre, n.isEmpty() ? c.getString(r.optBoolean("cuidado") ? R.string.come_tranquilo : R.string.toca, t.toLowerCase(Locale.ROOT)) : n);
       v.setViewVisibility(R.id.hecho, s.manana ? View.GONE : View.VISIBLE); if (!s.manana){ v.setOnClickPendingIntent(R.id.hecho, toca(casilla("comida", s.c.optString("h"), true))); v.setContentDescription(R.id.hecho, c.getString(R.string.marcar_d, t)); }
     }
-    if (alto < 80){ int q = Math.round(6*c.getResources().getDisplayMetrics().density); v.setViewPadding(android.R.id.background, 2*q, q, 2*q, q); v.setInt(R.id.nombre, "setMaxLines", 1); }
+    boolean justo = alto < 80; float d = c.getResources().getDisplayMetrics().density; int x1 = Math.round((justo ? 12 : 14)*d), y1 = Math.round((justo ? 6 : 14)*d); v.setViewPadding(android.R.id.background, x1, y1, x1, y1); v.setInt(R.id.nombre, "setMaxLines", justo ? 1 : 2);
     v.removeAllViews(R.id.fichas); v.setViewVisibility(R.id.fichas, bajo ? View.GONE : View.VISIBLE);
     if (!bajo) for (JSONObject x : Nucleo.objetos(dia, "comidas")){
       boolean on = x.optBoolean("on"); String t = x.optString("t"); RemoteViews f = capa(R.layout.w_ficha); f.setImageViewResource(R.id.marca, on ? R.drawable.marca_ambar : R.drawable.marca_no); f.setTextViewText(R.id.titulo, ancho < 220 ? t.substring(0, Math.min(3, t.length())) : t);
@@ -120,8 +122,8 @@ final class Pintor {
     RemoteViews v = capa(R.layout.w_entreno); JSONObject e = Nucleo.objeto(dia, "entreno"); String tipo = e.optString("tipo"); boolean descanso = tipo.equals("descanso"), on = e.optBoolean("on"); int min = e.optInt("min");
     v.setImageViewResource(R.id.icono, icono(tipo)); v.setTextViewText(R.id.cuando, descanso ? c.getString(R.string.hoy) : on ? c.getString(R.string.entreno_ok) : min > 0 ? c.getString(R.string.entreno_min, min, hm(e.optInt("m"))) : hm(e.optInt("m")));
     v.setTextViewText(R.id.nombre, e.optString("t")); String s = descanso ? c.getString(R.string.descanso_s) : e.optString("s"); v.setTextViewText(R.id.detalle, s); v.setViewVisibility(R.id.detalle, s.isEmpty() ? View.GONE : View.VISIBLE);
-    v.setViewVisibility(R.id.botones, descanso ? View.GONE : View.VISIBLE); v.setOnClickPendingIntent(R.id.empezar, abre("entreno")); boolean cabe = ancho >= 230; v.setViewVisibility(R.id.empezar, on || !cabe ? View.GONE : View.VISIBLE); if (!on && !cabe){ v.setInt(R.id.hecho, "setBackgroundResource", R.drawable.boton); v.setTextColor(R.id.hecho, c.getColor(R.color.sobre_acento)); }
-    v.setTextViewText(R.id.hecho, c.getString(on ? R.string.desmarcar : R.string.hecho)); v.setOnClickPendingIntent(R.id.hecho, toca(toque("entreno").con("v", !on).j)); v.setOnClickPendingIntent(android.R.id.background, abre(on || descanso ? "hoy" : "entreno")); return v;
+    v.setViewVisibility(R.id.botones, descanso ? View.GONE : View.VISIBLE); v.setOnClickPendingIntent(R.id.empezar, abre("entreno")); boolean solo = !on && ancho < 230; ve(v, R.id.empezar, !on && !solo); ve(v, R.id.hecho, !solo); ve(v, R.id.solo, solo); PendingIntent marca = toca(toque("entreno").con("v", !on).j);
+    v.setTextViewText(R.id.hecho, c.getString(on ? R.string.desmarcar : R.string.hecho)); v.setOnClickPendingIntent(R.id.hecho, marca); v.setOnClickPendingIntent(R.id.solo, marca); v.setOnClickPendingIntent(android.R.id.background, abre(on || descanso ? "hoy" : "entreno")); return v;
   }
   static int icono(String tipo){ switch (tipo){ case "fuerza": return R.drawable.i_fuerza; case "cardio": return R.drawable.i_cardio; case "movilidad": return R.drawable.i_movilidad; case "paseo": return R.drawable.i_paseo; case "descanso": return R.drawable.i_sueno; default: return R.drawable.i_fuerza; } }
 

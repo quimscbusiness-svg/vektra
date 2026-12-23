@@ -2,6 +2,7 @@
 # Prueba la app y sus widgets en un móvil Android virtual: bash tools/movil-virtual.sh [versión de Android, 26 a 36]
 # Hace falta el SDK de Android (ANDROID_HOME). Si ya hay un móvil virtual encendido, usa ese.
 # Sin aceleración (sin /dev/kvm) va muy lento: LENTO=4 alarga las esperas.
+# Además, sin aceleración el emulador 37.4 calcula mal la instrucción PHADDD y el navegador interno se cierra al arrancar: usa una máquina con /dev/kvm.
 set -euo pipefail
 API="${1:-35}"; R="$(cd "$(dirname "$0")/.." && pwd)"; F="$R/movil-pruebas"; mkdir -p "$F"
 P=app.vektra.plan.pruebas; A="$R/android/app/build/outputs/apk"

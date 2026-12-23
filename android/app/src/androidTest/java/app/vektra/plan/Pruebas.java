@@ -35,11 +35,11 @@ import org.json.JSONObject;
  * En un móvil virtual lento, añade -e lento 4. Antes: adb shell appwidget grantbind --package app.vektra.plan.pruebas --user 0
  */
 public final class Pruebas extends Instrumentation {
-  private Context c; private final StringBuilder mal = new StringBuilder(); private int bien, lento = 1; private String pide = "";
-  @Override public void onCreate(Bundle b){ super.onCreate(b); if (b != null) { pide = b.getString("que", ""); lento = Math.max(1, Integer.parseInt(b.getString("lento", "1"))); } start(); }
+  private Context c; private final StringBuilder mal = new StringBuilder(); private int bien, lento = 1; private String pide = "", poner = "agua";
+  @Override public void onCreate(Bundle b){ super.onCreate(b); if (b != null) { pide = b.getString("que", ""); poner = b.getString("poner", "agua"); lento = Math.max(1, Integer.parseInt(b.getString("lento", "1"))); } start(); }
   @Override public void onStart(){
     super.onStart(); c = getTargetContext(); Bundle r = new Bundle();
-    try{ if (pide.equals("previas")) previas(); else todo(); }catch(Throwable t){ mal.append("\nEXCEPCION ").append(Log.getStackTraceString(t)); }
+    try{ if (pide.equals("previas")) previas(); else if (pide.equals("inicio")) inicio(); else todo(); }catch(Throwable t){ mal.append("\nEXCEPCION ").append(Log.getStackTraceString(t)); }
     r.putString(REPORT_KEY_STREAMRESULT, "\n" + bien + " comprobaciones bien" + (mal.length() == 0 ? "\nTODO BIEN\n" : "\nFALLOS:" + mal + "\n")); finish(mal.length() == 0 ? Activity.RESULT_OK : Activity.RESULT_CANCELED, r);
   }
   /** En un móvil virtual sin aceleración todo tarda más: con «-e lento 4» las esperas duran cuatro veces más. */
@@ -54,6 +54,11 @@ public final class Pruebas extends Instrumentation {
   private static final String PERFIL = "{nombre:'Ana',sexo:'m',edad:32,altura:168,peso:62,objetivo:'mantener',cuidado:false,lesiones:[],trabajo:'mixto',despertar:'07:00',dormir:'23:00',estilo:'fuerza',dias:[0,1,2,3,4,5,6],minutos:45,horaEntreno:'tarde',material:['casa'],nivel:2,cardio:'correr',dieta:'omnivora',alergias:[],noGusta:[],polvo:false,nComidas:4,taper:false,prepDia:0,maxMin:45,presupuesto:'normal',idiomaLista:'es',diaCompra:6}";
   private static final String DIA = "__tf.E.getDay(Object.keys(__tf.E.state.days).sort().pop())";
 
+  /** Deja un plan hecho y pide poner en la pantalla de inicio los widgets de «-e poner agua,dia». Quien prueba acepta en el móvil. */
+  private void inicio() throws Exception {
+    abre(null); js("!__tf.state.perfil && (__tf.E.crearPerfil(" + PERFIL + ",{acuerdo:true}),__tf.E.save())"); espera("hay plan", "!!__tf.state.perfil", "true", 60);
+    for (String w : poner.split(",")){ igual("el móvil deja pedir el widget " + w, "true", js("VektraNativo.ponerWidget('" + w + "')")); duerme(8000); }
+  }
   private void todo() throws Exception {
     Almacen.vaciar(c); Widgets.repinta(c); abre(null);
     ok("la app se abre sin datos", js("!__tf.state.perfil").equals("true")); igual("guarda en la carpeta de la app", "true", js("__tf.E.crearPerfil(" + PERFIL + ",{acuerdo:true}),__tf.E.save(),!!__tf.state.perfil && VektraNativo.leer('vektra.v1').length > 100")); igual("nada en el navegador interno", "0", js("Object.keys(localStorage).filter(k=>k.startsWith('vektra.')).length"));
@@ -69,6 +74,7 @@ public final class Pruebas extends Instrumentation {
     m.toca(Widgets.Tipo.SUENO, R.id.hecho); espera("sueño apuntado", "Object.values(__tf.state.days).some(d=>d.sleep.bed||d.sleep.wake)", "true", 40); ok("la cola queda vacía", new JSONObject(Almacen.toques(c)).getJSONArray("lista").length() == 0);
     igual("un cambio en la app llega al widget", "2 L", cambia(m));
     foto(m, "widgets"); m.quita();
+    igual("los widgets se repintan bien encima de lo anterior", "", recicla(c, new String[]{"{\"k\":\"entreno\",\"v\":false}", "{\"k\":\"entreno\",\"v\":true}", "{\"k\":\"levanto\"}"}));
     // con la app cerrada, los toques esperan y entran una sola vez
     runOnMainSync(() -> app.finish()); duerme(1500); for (int i = 0; i < 3; i++) toque("{\"k\":\"agua\",\"ml\":250}"); igual("tres toques en espera", "3", new JSONObject(Almacen.toques(c)).getJSONArray("lista").length()); igual("el widget ya los cuenta", "2750", Nucleo.dia(Almacen.vista(c), LocalDate.now()).getJSONObject("agua").getInt("ml"));
     abre(null); espera("al abrir la app están todos", DIA + ".waterMl", "2750", 60); js("location.reload()"); duerme(1500); espera("y no se repiten", "!!(window.__tf && !document.getElementById('splash')) && " + DIA + ".waterMl", "2750", 180);
@@ -77,6 +83,18 @@ public final class Pruebas extends Instrumentation {
     js("(p=>{p.cuidado=true;__tf.E.crearPerfil(p)})(JSON.parse(JSON.stringify(__tf.state.perfil)))"); duerme(800); ok("plan suave sin platos en el widget", !Almacen.vista(c).toString().contains("\"grupos\":[{")); js("__tf.E.state.legal=null;__tf.E.save()"); duerme(800); ok("sin permiso no hay datos", Almacen.vista(c).optJSONObject("dias") == null); toque("{\"k\":\"agua\",\"ml\":250}"); igual("ni se puede apuntar", "0", new JSONObject(Almacen.toques(c)).getJSONArray("lista").length());
     js("__tf.E.borrarTodo()"); duerme(800); String[] q = new File(c.getFilesDir(), "vektra").list(); igual("borrar todo no deja archivos", "0", q == null ? 0 : q.length); runOnMainSync(() -> app.finish());
   }
+  /** El móvil recicla las vistas: pintar B encima de A tiene que quedar igual que pintar B desde cero. Devuelve los que no. */
+  static String recicla(Context c, String[] toques) throws Exception {
+    int[][] z = {{110, 60}, {200, 60}, {250, 90}, {120, 140}, {165, 170}, {330, 250}}; StringBuilder mal = new StringBuilder(); List<Pintor> p = new ArrayList<>(); p.add(new Pintor(c)); for (String t : toques){ Almacen.apunta(c, Toque.lee(t, LocalDate.now(), java.time.LocalTime.now())); p.add(new Pintor(c)); }
+    for (Widgets.Tipo t : Widgets.Tipo.values()) for (int a = 0; a < z.length; a++) for (int b = 0; b < z.length; b++) for (int i = 0; i < p.size(); i++){
+      android.widget.RemoteViews x = p.get(i).pinta(t, 5, mide(z[a])), y = p.get((i + 1) % p.size()).pinta(t, 5, mide(z[b])); if (x.getLayoutId() != y.getLayoutId()) continue;
+      FrameLayout f = new FrameLayout(c), g = new FrameLayout(c); View v = x.apply(c, f), w = y.apply(c, g); y.reapply(c, v); f.addView(v); g.addView(w); if (!pinta(c, f, z[b]).sameAs(pinta(c, g, z[b]))) mal.append(t.id).append(' ').append(z[a][0]).append('x').append(z[a][1]).append('>').append(z[b][0]).append('x').append(z[b][1]).append(" (").append(i).append(") ");
+    }
+    return mal.toString().trim();
+  }
+  private static Bundle mide(int[] z){ Bundle o = new Bundle(); o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, z[0]); o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, z[0]); o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, z[1]); o.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, z[1]); return o; }
+  private static Bitmap pinta(Context c, View v, int[] z){ float d = c.getResources().getDisplayMetrics().density; int w = Math.round(z[0]*d), h = Math.round(z[1]*d); v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h); return dibuja(v); }
+
   private String red(){ js("window.__r='';fetch('https://example.com/').then(()=>__r='hay red',()=>__r='sin red')"); for (int i = 0; i < 40 && js("__r").length() < 3; i++) duerme(300); return js("__r"); }
   private String cambia(Mesa m){ js(DIA + ".waterMl=2000;__tf.E.save()"); return m.texto(Widgets.Tipo.AGUA, R.id.numero, "2 L"); }
   private void toque(String t){ c.sendBroadcast(new Intent(c, Toque.class).setAction(Toque.ACCION).putExtra(Toque.QUE, t)); duerme(1200); }
