@@ -65,4 +65,8 @@
   <string name="q5">genial</string>
   <string name="dormido">He dormido %1$s</string>
   <string name="dormido_si">He dormido %1$s: elegido</string>
+  <string name="averia">Vektra no puede abrirse</string>
+  <string name="averia_s">Falla una pieza de tu móvil: «WebView del sistema Android». Actualízala en Google Play y vuelve a probar. Tus datos siguen guardados.</string>
+  <string name="averia_ir">Actualizar en Google Play</string>
+  <string name="averia_otra">Volver a probar</string>
 </resources>

@@ -33,12 +33,15 @@ public final class MainActivity extends Activity {
   static final String SITIO = "app.vektra.plan.SITIO";
   private static final Set<String> SITIOS = Set.of("hoy", "compra", "enviar", "entreno");
   private static final int ELIGE = 1, GUARDA = 2;
-  private static WeakReference<MainActivity> viva = new WeakReference<>(null);
+  static WeakReference<MainActivity> viva = new WeakReference<>(null);
+  static int caidas; // veces seguidas que el navegador interno se ha cerrado sin llegar a enseñar la página
   WebView web; private FrameLayout raiz; private String sitio = "", texto; private ValueCallback<Uri[]> fichero; private boolean oscuro;
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b){
-    super.onCreate(b); raiz = new FrameLayout(this); web = new WebView(this); raiz.addView(web, new FrameLayout.LayoutParams(-1, -1)); setContentView(raiz); margenes();
+    super.onCreate(b); raiz = new FrameLayout(this); setContentView(raiz); margenes(); if (caidas > 2){ averia(); return; }
+    try{ web = new WebView(this); }catch(RuntimeException e){ averia(); return; } // el móvil no lo tiene o lo está actualizando
+    raiz.addView(web, new FrameLayout.LayoutParams(-1, -1));
     if (b == null) sitio = sitioDe(getIntent());
     WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setMediaPlaybackRequiresUserGesture(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setBlockNetworkLoads(true); s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -49,8 +52,14 @@ public final class MainActivity extends Activity {
     web.loadUrl(Cliente.INICIO);
   }
   @Override protected void onNewIntent(Intent i){ super.onNewIntent(i); setIntent(i); String s = sitioDe(i); if (!s.isEmpty()) js("window.__vektra && __vektra.abrir('" + s + "')", null); }
-  @Override protected void onResume(){ super.onResume(); web.onResume(); toques(); }
-  @Override protected void onDestroy(){ if (viva.get() == this) viva.clear(); raiz.removeAllViews(); web.destroy(); web = null; super.onDestroy(); }
+  @Override protected void onResume(){ super.onResume(); if (web != null){ web.onResume(); toques(); } }
+  @Override protected void onDestroy(){ if (viva.get() == this) viva.clear(); raiz.removeAllViews(); if (web != null) web.destroy(); web = null; super.onDestroy(); }
+  /** Sin navegador interno no hay app. Se explica cómo arreglarlo, en vez de abrirse y cerrarse sin parar. Los datos siguen guardados. */
+  private void averia(){
+    raiz.setBackgroundColor(getColor(R.color.fondo));
+    View v = getLayoutInflater().inflate(R.layout.averia, raiz, true); v.findViewById(R.id.otra).setOnClickListener(x -> { caidas = 0; recreate(); });
+    v.findViewById(R.id.arreglar).setOnClickListener(x -> lanza(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))));
+  }
 
   /* ---------- Página ---------- */
   private void js(String t, ValueCallback<String> f){ if (web != null) web.evaluateJavascript(t, f); }
@@ -61,7 +70,7 @@ public final class MainActivity extends Activity {
   synchronized String destino(){ String s = sitio; sitio = ""; return s; }
 
   /* ---------- Atrás ---------- */
-  private void atras(){ js("window.__vektra ? __vektra.atras() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
+  private void atras(){ if (web == null){ moveTaskToBack(true); return; } js("window.__vektra ? __vektra.atras() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
   @SuppressLint("GestureBackNavigation")
   @SuppressWarnings("deprecation") @Override public void onBackPressed(){ atras(); }
 

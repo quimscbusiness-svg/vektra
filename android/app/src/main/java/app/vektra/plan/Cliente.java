@@ -31,5 +31,6 @@ final class Cliente extends WebViewClient {
     try{ return new WebResourceResponse(tipo, tipo.startsWith("image/png") || tipo.startsWith("font") ? null : "utf-8", 200, "OK", Map.of("Cache-Control", "no-store", "X-Content-Type-Options", "nosniff"), a.getAssets().open("web" + ruta, AssetManager.ACCESS_STREAMING)); }catch(IOException e){ return nada(); }
   }
   @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q){ if (dentro(q.getUrl())) return false; if (q.hasGesture()) a.fuera(q.getUrl()); return true; }
-  @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d){ a.recreate(); return true; } // si el móvil se queda sin memoria, vuelve a abrirse con todo guardado
+  @Override public void onPageFinished(WebView v, String u){ MainActivity.caidas = 0; }
+  @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d){ MainActivity.caidas++; a.recreate(); return true; } // si el móvil se queda sin memoria, vuelve a abrirse con todo guardado
 }
