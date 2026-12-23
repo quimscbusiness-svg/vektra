@@ -68,13 +68,14 @@ public final class Pruebas extends Instrumentation {
     for (Widgets.Tipo t : Widgets.Tipo.values()) ok("el widget " + t.id + " se ve", m.vista(t) != null && m.vista(t).findViewById(R.id.icono) != null || t == Widgets.Tipo.DIA || t == Widgets.Tipo.COMIDAS);
     // con la app viva detrás, cada toque queda guardado al momento
     m.toca(Widgets.Tipo.AGUA, R.id.mas); m.toca(Widgets.Tipo.AGUA, R.id.mas); espera("dos vasos llegan a la app", DIA + ".waterMl", "500", 40); igual("y el widget lo enseña", "0,5 L", m.texto(Widgets.Tipo.AGUA, R.id.numero, "0,5 L")); m.toca(Widgets.Tipo.AGUA, R.id.menos); espera("quitar un vaso", DIA + ".waterMl", "250", 40);
-    m.toca(Widgets.Tipo.DIA, R.id.vaso); espera("el vaso de «Mi día»", DIA + ".waterMl", "500", 40); m.toca(Widgets.Tipo.ENTRENO, R.id.hecho); espera("entreno hecho", DIA + ".training.completed && " + DIA + ".training.duration > 0", "true", 40);
+    m.toca(Widgets.Tipo.DIA, R.id.vaso); espera("el vaso de «Mi día»", DIA + ".waterMl", "500", 40); m.toca(Widgets.Tipo.ENTRENO, R.id.solo); espera("entreno hecho", DIA + ".training.completed && " + DIA + ".training.duration > 0", "true", 40); igual("y el widget ofrece desmarcarlo", c.getString(R.string.desmarcar), m.texto(Widgets.Tipo.ENTRENO, R.id.hecho, c.getString(R.string.desmarcar)));
     m.toca(Widgets.Tipo.COMIDAS, R.id.ficha); espera("desayuno marcado", DIA + ".meals.desayuno===true", "true", 40);
     m.fila(Widgets.Tipo.HABITOS, 0); espera("primer hábito", "Object.keys(" + DIA + ".habits).length", "1", 40); m.fila(Widgets.Tipo.COMPRA, 1); espera("primer producto de la compra", "Object.values(__tf.state.shopChecks).reduce((n,x)=>n+Object.keys(x).length,0)", "1", 40);
     m.toca(Widgets.Tipo.SUENO, R.id.hecho); espera("sueño apuntado", "Object.values(__tf.state.days).some(d=>d.sleep.bed||d.sleep.wake)", "true", 40); ok("la cola queda vacía", new JSONObject(Almacen.toques(c)).getJSONArray("lista").length() == 0);
     igual("un cambio en la app llega al widget", "2 L", cambia(m));
     foto(m, "widgets"); m.quita();
     igual("los widgets se repintan bien encima de lo anterior", "", recicla(c, new String[]{"{\"k\":\"entreno\",\"v\":false}", "{\"k\":\"entreno\",\"v\":true}", "{\"k\":\"levanto\"}"}));
+    js("__vektra.toques()"); igual("la app recoge lo que quedaba", "0", new JSONObject(Almacen.toques(c)).getJSONArray("lista").length()); // «recicla» escribe en la cola sin avisar a la app
     // con la app cerrada, los toques esperan y entran una sola vez
     runOnMainSync(() -> app.finish()); duerme(1500); for (int i = 0; i < 3; i++) toque("{\"k\":\"agua\",\"ml\":250}"); igual("tres toques en espera", "3", new JSONObject(Almacen.toques(c)).getJSONArray("lista").length()); igual("el widget ya los cuenta", "2750", Nucleo.dia(Almacen.vista(c), LocalDate.now()).getJSONObject("agua").getInt("ml"));
     abre(null); espera("al abrir la app están todos", DIA + ".waterMl", "2750", 60); js("location.reload()"); duerme(1500); espera("y no se repiten", "!!(window.__tf && !document.getElementById('splash')) && " + DIA + ".waterMl", "2750", 180);
