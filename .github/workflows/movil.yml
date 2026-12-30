@@ -25,9 +25,7 @@ jobs:
         if: always()
         with: {name: android, path: "movil-pruebas/**\nandroid/app/build/outputs/apk/debug/*.apk", if-no-files-found: ignore}
   iphone:
-    # GitHub no siempre tiene Mac libres: se piden varios modelos y basta con que uno compile
-    strategy: {fail-fast: false, matrix: {mac: [macos-15, macos-26, macos-14, macos-15-intel]}}
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-15 # si GitHub no tiene Mac libres, se cancela a los 15 minutos: basta con repetirlo
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
