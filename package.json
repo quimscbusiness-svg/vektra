@@ -15,7 +15,7 @@
     "titular": "node tools/titular.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "axe-core": "4.14.1",
     "http-server": "14.1.1",
     "playwright": "1.63.0",
