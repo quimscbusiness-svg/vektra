@@ -25,7 +25,7 @@ jobs:
         if: always()
         with: {name: android, path: "movil-pruebas/**\nandroid/app/build/outputs/apk/debug/*.apk", if-no-files-found: ignore}
   iphone:
-    runs-on: macos-15
+    runs-on: macos-15-intel # los Mac con chip de Apple suelen estar todos ocupados
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
